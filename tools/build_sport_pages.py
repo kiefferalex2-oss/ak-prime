@@ -157,7 +157,7 @@ def build(cfg):
         f'<div class="trust-item"><strong>{s}</strong><span>{t}</span></div>' for s, t in cfg["trust"]) + "\n</div></div>\n"
     html = replace_between(html, '<div class="trust-strip"', '<section class="section section-light" id="pour-qui">', trust)
     html = html.replace('<section class="section section-light" id="pour-qui">', rich_sections(cfg) + '<section class="section section-light" id="pour-qui">', 1)
-    html = html.replace('<link rel="stylesheet" href="../akp-ga4-consent.css?v=1">', '<link rel="stylesheet" href="../akp-ga4-consent.css?v=1">\n<link rel="stylesheet" href="../assets/akp-sport.css?v=8">', 1)
+    html = html.replace('<link rel="stylesheet" href="../akp-ga4-consent.css?v=1">', '<link rel="stylesheet" href="../akp-ga4-consent.css?v=1">\n<link rel="stylesheet" href="../assets/akp-sport.css?v=9">', 1)
 
     pour_qui = f'''<section class="section section-light" id="pour-qui">
   <div class="shell">
@@ -436,9 +436,9 @@ PHYSIQUE = {
   <div class="shell">
     <div class="section-heading"><span class="kicker">SUR LE TERRAIN</span><h2>Du handball au ring.</h2><p>Des athlètes accompagnés en préparation physique, en salle comme en compétition.</p></div>
     <div class="sp-gallery">
-      <figure><img src="../assets/media/palente-victoire-25-23.webp" alt="Les joueuses de Palente Besançon Handball célèbrent une victoire 25-23" width="1080" height="880" loading="lazy" decoding="async"><figcaption>Handball : Palente, montée en N2</figcaption></figure>
+      <figure><img src="../assets/media/palente-victoire-salle.webp" alt="Les joueuses et le staff de Palente Besançon Handball célèbrent une victoire" width="1180" height="1000" loading="lazy" decoding="async"><figcaption>Handball : Palente, montée en N2</figcaption></figure>
       <figure><video src="../assets/media/boxe-medecine-ball-genoux.mp4" poster="../assets/media/boxe-medecine-ball-genoux.webp" autoplay muted loop playsinline preload="none" aria-label="Lancer de médecine-ball à genoux"></video><figcaption>Boxe : puissance au médecine-ball</figcaption></figure>
-      <figure><video src="../assets/media/boxe-gainage.mp4" poster="../assets/media/boxe-gainage.webp" autoplay muted loop playsinline preload="none" aria-label="Exercice de gainage dynamique"></video><figcaption>Gainage et solidité</figcaption></figure>
+      <figure><video src="../assets/media/boxe-medecine-ball.mp4" poster="../assets/media/boxe-medecine-ball.webp" autoplay muted loop playsinline preload="none" aria-label="Lancer de médecine-ball contre le mur"></video><figcaption>Explosivité : lancers contre le mur</figcaption></figure>
     </div>
     <div class="sp-sport-links"><a href="../handball/">Préparation physique handball <span aria-hidden="true">↗</span></a><a href="../sports-de-combat/">Boxe et sports de combat <span aria-hidden="true">↗</span></a></div>
   </div>
@@ -489,10 +489,9 @@ FORME = {
     "h1_span": "Un programme qui s’adapte à votre vie.",
     "lede": "Remise en forme, musculation ou reprise du sport : progressez avec un programme construit pour votre niveau, votre emploi du temps et votre matériel, à la maison ou en salle, suivi par un préparateur physique diplômé.",
     "hero_note": "Master STAPS · Préparateur de sportifs en compétition · 100 % à distance",
-    "hero_media": '<img src="../assets/media/alex-terrain-face.webp" alt="Alex Kieffer, coach et fondateur d’AK PRIME, sur un terrain d’entraînement" width="380" height="500" fetchpriority="high" decoding="async">',
-    "frame_style": ' style="--sp-pos:50% 22%"',
-    "art_tag": "VOTRE COACH",
-    "art_text": "La rigueur d’un préparateur de sportifs, adaptée à votre quotidien.",
+    "hero_media": '<video src="../assets/media/boxe-gainage.mp4" poster="../assets/media/boxe-gainage.webp" autoplay muted loop playsinline preload="metadata" aria-label="Alex Kieffer encadre un exercice de gainage en séance"></video>',
+    "art_tag": "EN SÉANCE",
+    "art_text": "Gainage et renforcement : la base, quel que soit votre niveau.",
     "stats": [("Master 2", "STAPS · entraînement et performance"), ("100 %", "à distance, à la maison ou en salle"), ("Sur mesure", "selon votre niveau et votre matériel"), ("20 min", "bilan découverte offert")],
     "trust": [
         ("Master STAPS", "Entraînement et optimisation de la performance"),
@@ -570,7 +569,7 @@ MENTAL = {
     "h1_span": "Être prêt quand ça compte.",
     "lede": "Confiance, concentration, gestion de la pression, recentrage après une erreur : développez des routines concrètes, entraînées et adaptées à vos compétitions ou à vos situations du quotidien.",
     "hero_note": "Prépa physique et mentale à Palente Besançon Handball · Master STAPS · Approche non clinique",
-    "hero_media": '<img src="../assets/media/palente-victoire-25-23.webp" alt="Les joueuses de Palente Besançon Handball célèbrent une victoire 25-23 devant le but" width="1080" height="880" fetchpriority="high" decoding="async">',
+    "hero_media": '<img src="../assets/media/palente-victoire.webp" alt="Les joueuses et le staff de Palente Besançon Handball réunis en cercle pendant un match" width="840" height="660" fetchpriority="high" decoding="async">',
     "frame_class": "wide",
     "art_tag": "PRÉPA MENTALE · PALENTE",
     "art_text": "Palente Besançon Handball : montée en N2 sans perdre un match.",
@@ -606,9 +605,8 @@ MENTAL = {
     "gallery": """<section class="section section-dark sp-gallery-section" id="victoires">
   <div class="shell">
     <div class="section-heading"><span class="kicker">SUR LE TERRAIN</span><h2>Le mental au service du collectif.</h2><p>Avec Palente Besançon Handball, en préparation physique et mentale : une saison invaincue et la montée en N2.</p></div>
-    <div class="sp-gallery two">
+    <div class="sp-gallery one">
       <figure><img src="../assets/media/palente-victoire-salle.webp" alt="Les joueuses et le staff de Palente Besançon Handball célèbrent une victoire" width="1180" height="1000" loading="lazy" decoding="async"><figcaption>La victoire, ensemble</figcaption></figure>
-      <figure><img src="../assets/media/palente-victoire.webp" alt="L’équipe de Palente Besançon Handball réunie après un match" width="840" height="660" loading="lazy" decoding="async"><figcaption>Le groupe après le match</figcaption></figure>
     </div>
   </div>
 </section>

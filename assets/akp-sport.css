@@ -87,3 +87,6 @@
 .sp-sport-links a{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;border:1px solid rgba(211,171,98,.5);color:#f0d08f;font-weight:800;font-size:14px;text-decoration:none;transition:background .2s}
 .sp-sport-links a:hover{background:rgba(211,171,98,.12)}
 @media(max-width:900px){.sp-week{grid-template-columns:repeat(min(var(--sp-days,7),4),minmax(0,1fr))}}
+.sp-gallery.one>figure{flex-basis:min(100%,760px);aspect-ratio:118/100}
+.sp-gallery figure img{object-position:var(--sp-pos,50% 50%)}
+@media(max-width:640px){.sp-gallery.one figure{flex-basis:100%;aspect-ratio:118/100}}
