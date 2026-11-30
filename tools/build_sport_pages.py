@@ -1,14 +1,17 @@
-"""Génère /handball/ et /sports-de-combat/ à partir de /preparation-physique/.
+"""Génère les pages sport et pôles d'AK PRIME.
 
+Pages produites : /handball/, /sports-de-combat/, /preparation-physique/, /coaching-sportif/, /preparation-mentale/.
 Usage : python3 tools/build_sport_pages.py  (depuis la racine du dépôt)
-Le gabarit garde le design, l'en-tête, les offres Performance, les outils et le pied de page.
+
+Les gabarits sont dans tools/templates/ (anciennes versions des pages pôles) : ils gardent l'en-tête,
+les offres de chaque pôle, les outils et le pied de page. Ne jamais les remplacer par les pages générées.
 """
 import json
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TEMPLATE = (ROOT / "preparation-physique" / "index.html").read_text(encoding="utf-8")
+TEMPLATES = ROOT / "tools" / "templates"
 BILAN = "../bilan-offert/"
 
 
@@ -44,6 +47,12 @@ ICONS = {
     "pulse": '<path d="M3 12h4l2-6 4 12 2-6h6"/>',
     "target": '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
     "timer": '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
+    "home": '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+    "calendar": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/>',
+    "eye": '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    "wind": '<path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h16a3 3 0 1 1-3 3"/><path d="M3 16h7"/>',
+    "spark": '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
+    "mountain": '<path d="m3 20 6-10 4 6 3-4 5 8z"/><path d="m9 10 1.5-2.5L12 10"/>',
     "loop": '<path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/>',
 }
 
@@ -58,37 +67,50 @@ def rich_sections(cfg):
     quals = "".join(
         f'<article class="sp-qual"><span class="sp-qual-icon">{icon(i)}</span><h3>{t}</h3><p>{d}</p></article>'
         for i, t, d in cfg["qualities"])
+    n = len(cfg["week"])
+    legend_items = cfg.get("legend") or [("club", "Séance de club"), ("prep", "Prépa AK PRIME"), ("key", cfg["week_key"]), ("rest", "Récupération")]
+    legend = "".join(f'<span class="{k}">{l}</span>' for k, l in legend_items)
     week = "".join(
         f'<li class="sp-day {k}"><span class="sp-day-name">{d}</span><span class="sp-day-chip">{l}</span><small>{n}</small></li>'
         for d, l, k, n in cfg["week"])
     return f'''<section class="sp-stats" aria-label="AK PRIME en bref"><div class="shell sp-stats-inner">{stats}</div></section>
 <section class="section section-dark sp-quals-section" id="qualites">
   <div class="shell">
-    <div class="section-heading"><span class="kicker">CE QU’ON TRAVAILLE</span><h2>{cfg['qual_h2']}</h2><p>{cfg['qual_p']}</p></div>
+    <div class="section-heading"><span class="kicker">{cfg.get('qual_kicker', 'CE QU’ON TRAVAILLE')}</span><h2>{cfg['qual_h2']}</h2><p>{cfg['qual_p']}</p></div>
     <div class="sp-quals">{quals}</div>
   </div>
 </section>
 <section class="section section-light sp-week-section" id="semaine-type">
   <div class="shell">
-    <div class="section-heading"><span class="kicker">EXEMPLE DE SEMAINE TYPE</span><h2>{cfg['week_h2']}</h2><p>{cfg['week_p']}</p></div>
-    <ol class="sp-week">{week}</ol>
-    <div class="sp-legend"><span class="club">Séance de club</span><span class="prep">Prépa AK PRIME</span><span class="key">{cfg['week_key']}</span><span class="rest">Récupération</span></div>
-    <p class="callout-line">Exemple indicatif : votre semaine est construite selon votre calendrier, votre niveau et votre formule.</p>
+    <div class="section-heading"><span class="kicker">{cfg.get('week_kicker', 'EXEMPLE DE SEMAINE TYPE')}</span><h2>{cfg['week_h2']}</h2><p>{cfg['week_p']}</p></div>
+    <ol class="sp-week" style="--sp-days:{n}">{week}</ol>
+    <div class="sp-legend">{legend}</div>
+    <p class="callout-line">{cfg.get('week_note', 'Exemple indicatif : votre semaine est construite selon votre calendrier, votre niveau et votre formule.')}</p>
   </div>
 </section>
 '''
 
 
 def build(cfg):
-    html = TEMPLATE
+    html = (TEMPLATES / (cfg.get("template", "preparation-physique") + ".html")).read_text(encoding="utf-8")
+    tpl_url = f"https://akprime.fr/{cfg.get('template', 'preparation-physique')}/"
     url = f"https://akprime.fr/{cfg['slug']}/"
 
     # --- En-tête : title, description, canonical, Open Graph, données structurées
     html = re.sub(r"<title>.*?</title>", f"<title>{cfg['title']}</title>", html, count=1)
-    html = html.replace("https://akprime.fr/preparation-physique/", url)
+    html = html.replace(tpl_url, url)
     html = re.sub(r'(<meta name="description" content=")[^"]*', r"\g<1>" + cfg["description"], html)
     html = re.sub(r'(<meta property="og:title" content=")[^"]*', r"\g<1>" + cfg["title"], html)
     html = re.sub(r'(<meta property="og:description" content=")[^"]*', r"\g<1>" + cfg["description"], html)
+    parent = cfg.get("parent", ("Préparation physique", "preparation-physique"))
+    crumbs = [("AK PRIME", "https://akprime.fr/")]
+    if parent:
+        crumbs.append((parent[0], f"https://akprime.fr/{parent[1]}/"))
+    crumbs.append((cfg["crumb"], url))
+    crumb_html = '<a href="../">AK PRIME</a><span aria-hidden="true">/</span>'
+    if parent:
+        crumb_html += f'<a href="../{parent[1]}/">{parent[0]}</a><span aria-hidden="true">/</span>'
+    crumb_html += f"<span>{cfg['crumb']}</span>"
     ld = {
         "@context": "https://schema.org",
         "@graph": [
@@ -100,9 +122,8 @@ def build(cfg):
              "availableLanguage": "fr", "provider": {"@id": "https://akprime.fr/#organisation"},
              "areaServed": {"@type": "Country", "name": "France"}},
             {"@type": "BreadcrumbList", "itemListElement": [
-                {"@type": "ListItem", "position": 1, "name": "AK PRIME", "item": "https://akprime.fr/"},
-                {"@type": "ListItem", "position": 2, "name": "Préparation physique", "item": "https://akprime.fr/preparation-physique/"},
-                {"@type": "ListItem", "position": 3, "name": cfg["crumb"], "item": url}]},
+                {"@type": "ListItem", "position": i, "name": name, "item": item}
+                for i, (name, item) in enumerate(crumbs, 1)]},
             {"@type": "FAQPage", "mainEntity": [
                 {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
                 for q, a in cfg["faq"]]},
@@ -116,7 +137,7 @@ def build(cfg):
     hero = f'''<section class="hero" aria-labelledby="main-title">
   <div class="shell hero-grid">
     <div class="hero-copy">
-      <div class="breadcrumb"><a href="../">AK PRIME</a><span aria-hidden="true">/</span><a href="../preparation-physique/">Préparation physique</a><span aria-hidden="true">/</span><span>{cfg['crumb']}</span></div>
+      <div class="breadcrumb">{crumb_html}</div>
       <span class="eyebrow">{cfg['eyebrow']}</span>
       <h1 id="main-title">{cfg['h1']}<span>{cfg['h1_span']}</span></h1>
       <p class="hero-lede">{cfg['lede']}</p>
@@ -124,7 +145,7 @@ def build(cfg):
       <p class="hero-note">{cfg['hero_note']}</p>
     </div>
     <div class="sp-hero-media">
-      <div class="sp-frame {cfg.get('frame_class','')}">{cfg['hero_media']}</div>
+      <div class="sp-frame {cfg.get('frame_class','')}"{cfg.get('frame_style','')}>{cfg['hero_media']}</div>
       <div class="sp-float"><span class="tag">{cfg['art_tag']}</span><strong>{cfg['art_text']}</strong></div>
     </div>
   </div>
@@ -136,11 +157,11 @@ def build(cfg):
         f'<div class="trust-item"><strong>{s}</strong><span>{t}</span></div>' for s, t in cfg["trust"]) + "\n</div></div>\n"
     html = replace_between(html, '<div class="trust-strip"', '<section class="section section-light" id="pour-qui">', trust)
     html = html.replace('<section class="section section-light" id="pour-qui">', rich_sections(cfg) + '<section class="section section-light" id="pour-qui">', 1)
-    html = html.replace('<link rel="stylesheet" href="../akp-ga4-consent.css?v=1">', '<link rel="stylesheet" href="../akp-ga4-consent.css?v=1">\n<link rel="stylesheet" href="../assets/akp-sport.css?v=7">', 1)
+    html = html.replace('<link rel="stylesheet" href="../akp-ga4-consent.css?v=1">', '<link rel="stylesheet" href="../akp-ga4-consent.css?v=1">\n<link rel="stylesheet" href="../assets/akp-sport.css?v=8">', 1)
 
     pour_qui = f'''<section class="section section-light" id="pour-qui">
   <div class="shell">
-    <div class="section-heading"><span class="kicker">À QUI S’ADRESSE CET ACCOMPAGNEMENT ?</span><h2>{cfg['who_h2']}</h2><p>{cfg['who_p']}</p></div>
+    <div class="section-heading"><span class="kicker">{cfg.get('who_kicker', 'À QUI S’ADRESSE CET ACCOMPAGNEMENT ?')}</span><h2>{cfg['who_h2']}</h2><p>{cfg['who_p']}</p></div>
     <div class="tile-grid">{tiles(cfg['tiles'])}</div>
     <p class="callout-line">Une démarche personnalisée, jamais une promesse de résultat identique pour tous.</p>
   </div>
@@ -170,7 +191,7 @@ def build(cfg):
 
     faq_block = f'''<section class="section section-light" id="faq" style="padding-top:12px">
   <div class="shell">
-    <div class="section-heading"><span class="kicker">QUESTIONS FRÉQUENTES</span><h2>{cfg['faq_h2']}</h2><p>Les réponses aux questions que se posent le plus souvent les sportifs avant de commencer.</p></div>
+    <div class="section-heading"><span class="kicker">QUESTIONS FRÉQUENTES</span><h2>{cfg['faq_h2']}</h2><p>{cfg.get('faq_p', 'Les réponses aux questions que se posent le plus souvent les sportifs avant de commencer.')}</p></div>
     <div class="faq-list">{faq(cfg['faq'])}</div>
   </div>
 </section>
@@ -183,9 +204,8 @@ def build(cfg):
 '''
     html = replace_between(html, '<section class="final-cta">', "</main>", final)
 
-    html = html.replace(
-        '<div class="other-poles" aria-label="Découvrir les autres pôles AK PRIME">',
-        '<div class="other-poles" aria-label="Découvrir les autres pôles AK PRIME">' + cfg["other_links"], 1)
+    html = re.sub(r'(<div class="other-poles" aria-label="Découvrir les autres pôles AK PRIME">).*?(</div>)',
+                  lambda m: m.group(1) + cfg["other_links"] + m.group(2), html, count=1, flags=re.S)
 
     out = ROOT / cfg["slug"] / "index.html"
     out.parent.mkdir(exist_ok=True)
@@ -275,7 +295,7 @@ HANDBALL = {
     ],
     "final_h2": "Parlons de votre saison.",
     "final_p": "20 minutes en visio pour faire le point sur votre niveau, vos objectifs et la formule la plus adaptée. Gratuit et sans engagement.",
-    "other_links": '<a href="../sports-de-combat/">Sports de combat <span aria-hidden="true">↗</span></a><a href="../preparation-physique/">Préparation physique <span aria-hidden="true">↗</span></a>',
+    "other_links": '<a href="../sports-de-combat/">Sports de combat <span aria-hidden="true">↗</span></a><a href="../preparation-physique/">Préparation physique <span aria-hidden="true">↗</span></a><a href="../coaching-sportif/">Forme &amp; Santé <span aria-hidden="true">↗</span></a><a href="../preparation-mentale/">Préparation mentale <span aria-hidden="true">↗</span></a>',
 }
 
 COMBAT = {
@@ -362,9 +382,270 @@ COMBAT = {
     ],
     "final_h2": "Parlons de votre prochain combat.",
     "final_p": "20 minutes en visio pour faire le point sur votre niveau, vos objectifs et la formule la plus adaptée. Gratuit et sans engagement.",
-    "other_links": '<a href="../handball/">Handball <span aria-hidden="true">↗</span></a><a href="../preparation-physique/">Préparation physique <span aria-hidden="true">↗</span></a>',
+    "other_links": '<a href="../handball/">Handball <span aria-hidden="true">↗</span></a><a href="../preparation-physique/">Préparation physique <span aria-hidden="true">↗</span></a><a href="../coaching-sportif/">Forme &amp; Santé <span aria-hidden="true">↗</span></a><a href="../preparation-mentale/">Préparation mentale <span aria-hidden="true">↗</span></a>',
+}
+
+
+PHYSIQUE = {
+    "slug": "preparation-physique",
+    "template": "preparation-physique",
+    "parent": None,
+    "crumb": "Préparation physique",
+    "title": "Préparateur physique à distance | Suivi sportif – AK PRIME",
+    "description": "Préparateur physique à distance diplômé STAPS : programme individualisé, tests, suivi de charge et retests, construits autour de votre sport, de vos entraînements et de vos compétitions.",
+    "service_name": "Préparation physique à distance",
+    "service_type": "Préparation physique individualisée pour sportifs",
+    "eyebrow": "PERFORMANCE · PRÉPARATION PHYSIQUE À DISTANCE",
+    "h1": "Préparateur physique à distance.",
+    "h1_span": "Votre sport, votre saison, votre programme.",
+    "lede": "Force, explosivité, vitesse, endurance spécifique et prévention des blessures : AK PRIME construit votre préparation autour de votre sport, de vos entraînements et de votre calendrier de compétition, avec des tests pour mesurer vos progrès.",
+    "hero_note": "Handball national, football Seconde Ligue, boxe jusqu’au niveau pro · Master STAPS · 100 % à distance",
+    "hero_media": '<video src="../assets/media/boxe-coaching-echelle.mp4" poster="../assets/media/boxe-coaching-echelle.webp" autoplay muted loop playsinline preload="metadata" aria-label="Alex Kieffer coache un boxeur sur une échelle de rythme"></video>',
+    "art_tag": "SUR LE TERRAIN",
+    "art_text": "Des séances construites pour les exigences de votre sport.",
+    "stats": [("N2", "montée invaincue avec Palente"), ("Pro", "boxeurs accompagnés jusqu’au niveau pro"), ("Seconde Ligue", "équipe pro féminine de Thonon Évian"), ("20 min", "bilan découverte offert")],
+    "trust": [
+        ("Palente Besançon Handball", "Prépa physique et mentale · montée en N2 sans perdre un match"),
+        ("Thonon Évian Grand Genève", "Prépa physique · équipe pro féminine, Seconde Ligue"),
+        ("Corona Boxe", "Prépa physique · boxeurs jusqu’au niveau pro"),
+    ],
+    "qual_h2": "Les qualités physiques qui comptent dans votre sport.",
+    "qual_p": "On part des exigences de votre discipline et de votre poste, puis on travaille vos priorités. Pas de programme de salle générique.",
+    "qualities": [
+        ("shield", "Force", "La base pour être plus solide, plus puissant et moins exposé aux blessures."),
+        ("bolt", "Explosivité et vitesse", "Détente, premiers appuis, accélérations et changements de direction."),
+        ("pulse", "Endurance spécifique", "Répéter les efforts intenses aussi longtemps que votre sport l’exige."),
+        ("target", "Prévention des blessures", "Renforcement ciblé des zones les plus sollicitées par votre pratique."),
+        ("loop", "Gestion de la charge", "Doser l’entraînement entre club, compétitions et prépa pour rester frais."),
+        ("timer", "Tests et retests", "Des mesures adaptées à votre matériel pour objectiver vos progrès."),
+    ],
+    "week_h2": "Votre prépa s’organise autour de votre sport, pas l’inverse.",
+    "week_p": "Les séances AK PRIME se placent entre vos entraînements et vos compétitions, pour vous faire progresser sans vous fatiguer au mauvais moment.",
+    "week_key": "Compétition",
+    "week": [
+        ("Lun", "Récup", "rest", "Mobilité, récupération active"),
+        ("Mar", "Club", "club", "Entraînement de votre sport"),
+        ("Mer", "Force", "prep", "Force et puissance, 45 min"),
+        ("Jeu", "Club", "club", "Entraînement de votre sport"),
+        ("Ven", "Activation", "prep", "Vitesse et activation, 20 min"),
+        ("Sam", "Compét.", "key", "Le jour J"),
+        ("Dim", "Repos", "rest", "Repos complet"),
+    ],
+    "legend": [("club", "Entraînement de votre sport"), ("prep", "Prépa AK PRIME"), ("key", "Compétition"), ("rest", "Récupération")],
+    "gallery": """<section class="section section-dark sp-gallery-section" id="terrain">
+  <div class="shell">
+    <div class="section-heading"><span class="kicker">SUR LE TERRAIN</span><h2>Du handball au ring.</h2><p>Des athlètes accompagnés en préparation physique, en salle comme en compétition.</p></div>
+    <div class="sp-gallery">
+      <figure><img src="../assets/media/palente-victoire-25-23.webp" alt="Les joueuses de Palente Besançon Handball célèbrent une victoire 25-23" width="1080" height="880" loading="lazy" decoding="async"><figcaption>Handball : Palente, montée en N2</figcaption></figure>
+      <figure><video src="../assets/media/boxe-medecine-ball-genoux.mp4" poster="../assets/media/boxe-medecine-ball-genoux.webp" autoplay muted loop playsinline preload="none" aria-label="Lancer de médecine-ball à genoux"></video><figcaption>Boxe : puissance au médecine-ball</figcaption></figure>
+      <figure><video src="../assets/media/boxe-gainage.mp4" poster="../assets/media/boxe-gainage.webp" autoplay muted loop playsinline preload="none" aria-label="Exercice de gainage dynamique"></video><figcaption>Gainage et solidité</figcaption></figure>
+    </div>
+    <div class="sp-sport-links"><a href="../handball/">Préparation physique handball <span aria-hidden="true">↗</span></a><a href="../sports-de-combat/">Boxe et sports de combat <span aria-hidden="true">↗</span></a></div>
+  </div>
+</section>
+""",
+    "who_h2": "Vous pratiquez un sport et voulez passer un cap.",
+    "who_p": "En club, en compétition ou en reprise : la préparation physique individualisée travaille vos besoins à vous, en complément de votre entraîneur.",
+    "tiles": [
+        ("OBJECTIF", "Sportifs en club", "Coordonner la préparation physique et les séances de votre discipline en tenant compte de la compétition."),
+        ("OBJECTIF", "Objectifs de performance", "Développer vos qualités prioritaires avec des séances adaptées et des tests pertinents."),
+        ("OBJECTIF", "Reprise progressive", "Reprendre l’entraînement et reconstruire des repères physiques, dans le respect des indications médicales lorsqu’elles existent."),
+    ],
+    "method_h2": "Une préparation pensée pour votre sport.<br>Pas un programme générique.",
+    "method_p": "Chaque cycle tient compte de votre discipline, de votre calendrier et de vos séances de club. Les tests et le suivi de charge servent à décider, pas à remplir un tableau.",
+    "process": [
+        ("Comprendre", "Sport, poste, niveau, volume d’entraînement, historique de blessures et objectifs de la saison."),
+        ("Évaluer", "Tests réalisables à distance selon votre matériel : force, saut, vitesse, lorsque c’est pertinent."),
+        ("Planifier", "Séances placées autour des entraînements et des compétitions, avec des cycles adaptés à la saison."),
+        ("Suivre", "Retours après chaque séance et suivi de la fatigue pour éviter la surcharge."),
+        ("Adapter", "Ajustements selon vos retours et vos retests, avec analyse vidéo selon la formule."),
+    ],
+    "coach": "Diplômé d’un Master STAPS en entraînement et optimisation de la performance sportive, Alex Kieffer a assuré la préparation physique et mentale de Palente Besançon Handball (montée en N2 sans perdre un match), la préparation physique de l’équipe pro féminine de football de Thonon Évian Grand Genève (Seconde Ligue) et celle de boxeurs jusqu’au niveau pro au Corona Boxe. Les tests et le suivi de charge servent à prendre des décisions adaptées, sans promettre une progression identique pour tous.",
+    "faq_h2": "Préparation physique à distance : vos questions.",
+    "faq": [
+        ("Comment fonctionne une préparation physique à distance ?", "Votre coach recueille vos objectifs, votre sport et vos contraintes, organise les séances et suit vos retours. Les outils et la fréquence des ajustements dépendent de la formule choisie."),
+        ("La préparation physique à distance convient-elle aux sportifs amateurs ?", "Oui. Le suivi peut concerner des sportifs amateurs, des pratiquants réguliers et des athlètes en compétition. La difficulté, les objectifs et les tests sont adaptés au niveau de départ."),
+        ("Quels tests peut-on réaliser sans être sur place ?", "Selon le matériel disponible, des tests de force, de saut ou de vitesse peuvent être retenus. Ils servent à suivre votre évolution et à guider les séances. Les offres Performance prévoient un retest à six semaines."),
+        ("Comment prend-on en compte ma fatigue ?", "Les retours des séances et la perception de l’effort constituent une première base. Les formules Avancé et Premium proposent des indicateurs supplémentaires, selon les prestations détaillées sur le site."),
+        ("Puis-je pratiquer un sport collectif avec ce programme ?", "Oui. Les séances peuvent être organisées autour des entraînements et matchs, en tenant compte de votre calendrier et de vos exigences physiques."),
+        ("AK PRIME peut-il remplacer une rééducation après blessure ?", "Non. Le coaching ne remplace pas les soins, le diagnostic ni la rééducation assurés par un professionnel de santé. Les limitations et prescriptions éventuelles doivent être prises en compte."),
+    ],
+    "final_h2": "Parlons de votre saison.",
+    "final_p": "20 minutes en visio pour faire le point sur votre sport, vos objectifs et la formule la plus adaptée. Gratuit et sans engagement.",
+    "other_links": '<a href="../handball/">Handball <span aria-hidden="true">↗</span></a><a href="../sports-de-combat/">Sports de combat <span aria-hidden="true">↗</span></a><a href="../coaching-sportif/">Forme &amp; Santé <span aria-hidden="true">↗</span></a><a href="../preparation-mentale/">Préparation mentale <span aria-hidden="true">↗</span></a>',
+}
+
+FORME = {
+    "slug": "coaching-sportif",
+    "template": "coaching-sportif",
+    "parent": None,
+    "crumb": "Forme &amp; Santé",
+    "title": "Coach sportif à distance | Programme personnalisé – AK PRIME",
+    "description": "Coach sportif à distance diplômé STAPS : remise en forme, musculation, reprise du sport. Programme personnalisé selon votre niveau, votre emploi du temps et votre matériel, suivi sur Optitrainer.",
+    "service_name": "Coaching sportif à distance",
+    "service_type": "Coaching sportif individualisé : remise en forme, musculation, reprise",
+    "eyebrow": "FORME &amp; SANTÉ · COACHING À DISTANCE",
+    "h1": "Coach sportif à distance.",
+    "h1_span": "Un programme qui s’adapte à votre vie.",
+    "lede": "Remise en forme, musculation ou reprise du sport : progressez avec un programme construit pour votre niveau, votre emploi du temps et votre matériel, à la maison ou en salle, suivi par un préparateur physique diplômé.",
+    "hero_note": "Master STAPS · Préparateur de sportifs en compétition · 100 % à distance",
+    "hero_media": '<img src="../assets/media/alex-terrain-face.webp" alt="Alex Kieffer, coach et fondateur d’AK PRIME, sur un terrain d’entraînement" width="380" height="500" fetchpriority="high" decoding="async">',
+    "frame_style": ' style="--sp-pos:50% 22%"',
+    "art_tag": "VOTRE COACH",
+    "art_text": "La rigueur d’un préparateur de sportifs, adaptée à votre quotidien.",
+    "stats": [("Master 2", "STAPS · entraînement et performance"), ("100 %", "à distance, à la maison ou en salle"), ("Sur mesure", "selon votre niveau et votre matériel"), ("20 min", "bilan découverte offert")],
+    "trust": [
+        ("Master STAPS", "Entraînement et optimisation de la performance"),
+        ("Préparateur de sportifs", "Handball national, football Seconde Ligue, boxe pro"),
+        ("Programme sur Optitrainer", "Vos séances, vos retours et votre suivi sur une appli"),
+    ],
+    "qual_h2": "Ce que vous allez travailler.",
+    "qual_p": "Les mêmes principes que pour les sportifs que j’accompagne, adaptés à votre niveau et à votre quotidien.",
+    "qualities": [
+        ("shield", "Force et renforcement", "Muscler le corps de façon progressive, en salle ou à la maison."),
+        ("pulse", "Condition physique", "Retrouver du souffle et de l’énergie au quotidien."),
+        ("loop", "Mobilité et posture", "Bouger mieux, avec moins de raideurs et de gênes."),
+        ("calendar", "Régularité", "Des séances réalistes que vous pouvez tenir dans votre emploi du temps."),
+        ("home", "Votre matériel", "Salle, haltères, élastiques ou poids du corps : le programme s’adapte."),
+        ("target", "Progression suivie", "Vos retours servent à ajuster les charges et la difficulté."),
+    ],
+    "week_h2": "Des séances qui rentrent dans votre semaine.",
+    "week_p": "Le nombre et la durée des séances sont choisis selon vos disponibilités et votre récupération, pas imposés d’emblée.",
+    "week_key": "Activité libre",
+    "week": [
+        ("Lun", "Séance 1", "prep", "Renforcement, 45 min"),
+        ("Mar", "Repos", "rest", "Récupération"),
+        ("Mer", "Séance 2", "prep", "Condition physique, 30 min"),
+        ("Jeu", "Repos", "rest", "Récupération"),
+        ("Ven", "Séance 3", "prep", "Renforcement, 45 min"),
+        ("Sam", "Libre", "key", "Marche, vélo, sport plaisir"),
+        ("Dim", "Repos", "rest", "Repos complet"),
+    ],
+    "legend": [("prep", "Séance AK PRIME"), ("key", "Activité libre"), ("rest", "Récupération")],
+    "week_note": "Exemple indicatif avec 3 séances : votre semaine est construite selon vos disponibilités, votre niveau et votre formule.",
+    "who_kicker": "VOTRE OBJECTIF, VOTRE RYTHME",
+    "who_h2": "Un accompagnement pour avancer durablement.",
+    "who_p": "Votre quotidien est pris en compte : emploi du temps, niveau de départ, matériel à domicile ou en salle et capacité à maintenir des séances régulières.",
+    "tiles": [
+        ("OBJECTIF", "Commencer ou reprendre", "Construire des habitudes d’entraînement progressives et adaptées à votre condition physique."),
+        ("OBJECTIF", "Musculation et renforcement", "Développer force, condition physique générale et régularité avec une programmation individualisée."),
+        ("OBJECTIF", "S’entraîner avec un emploi du temps chargé", "Organiser des séances réalisables en tenant compte des contraintes professionnelles et personnelles."),
+    ],
+    "method_h2": "Un cadre rigoureux.<br>Une progression qui vous ressemble.",
+    "method_p": "Le programme se construit à partir de votre questionnaire initial. Vos retours d’entraînement et nos échanges permettent de le faire évoluer selon vos difficultés et votre niveau de suivi.",
+    "process": [
+        ("Faire le point", "Objectifs, expérience, disponibilités, matériel et contraintes déclarées."),
+        ("Construire", "Séances de musculation ou de condition physique adaptées à votre situation."),
+        ("S’entraîner", "Consignes de séance accessibles via Optitrainer pour garder un cadre régulier."),
+        ("Suivre", "Ressenti, charge et bilans ; analyse technique vidéo selon les prestations."),
+        ("Ajuster", "Corrections selon vos retours ou adaptation hebdomadaire renforcée selon l’offre."),
+    ],
+    "coach": "AK PRIME est fondé par Alex Kieffer, diplômé d’un Master STAPS en entraînement et optimisation de la performance sportive. Préparateur physique de sportifs en compétition (handball, football, boxe), il applique la même rigueur à la remise en forme et à la musculation, sans imposer le même programme à tout le monde.",
+    "faq_h2": "Coaching sportif à distance : vos questions.",
+    "faq_p": "Les informations pratiques pour choisir un accompagnement adapté à votre situation.",
+    "faq": [
+        ("Le coaching sportif à distance convient-il aux débutants ?", "Oui. Le questionnaire initial permet de tenir compte de votre niveau de départ, puis de construire des séances adaptées et progressives."),
+        ("Faut-il absolument s’inscrire dans une salle de sport ?", "Non. Votre équipement réel est pris en compte lors du bilan : salle, haltères, élastiques ou matériel à domicile selon les objectifs définis."),
+        ("Comment le coach suit-il mon entraînement ?", "Vous renseignez vos séances et vos retours. Optitrainer, les bilans et les échanges servent à suivre la charge et à ajuster la programmation selon votre formule."),
+        ("Quelles différences entre Standard et Renforcé ?", "Les deux offrent un programme individualisé. Renforcé prévoit un suivi de l’état de forme et des adaptations hebdomadaires plus fréquentes, ainsi que davantage de visios et d’analyses vidéo."),
+        ("Peut-on travailler un objectif de composition corporelle ?", "La programmation peut contribuer à améliorer la condition physique et la composition corporelle, sans résultat garanti. La formule Renforcé peut inclure un budget calorique et de macronutriments, sans prise en charge diététique médicale."),
+        ("Combien de séances dois-je faire chaque semaine ?", "Le nombre de séances est fixé en fonction de vos disponibilités, de vos objectifs et de votre récupération plutôt qu’imposé d’emblée."),
+    ],
+    "final_h2": "Parlons de votre objectif.",
+    "final_p": "20 minutes en visio pour faire le point sur votre niveau, vos disponibilités et la formule la plus adaptée. Gratuit et sans engagement.",
+    "other_links": '<a href="../preparation-physique/">Préparation physique <span aria-hidden="true">↗</span></a><a href="../preparation-mentale/">Préparation mentale <span aria-hidden="true">↗</span></a>',
+}
+
+MENTAL = {
+    "slug": "preparation-mentale",
+    "template": "preparation-mentale",
+    "parent": None,
+    "crumb": "Préparation mentale",
+    "title": "Préparateur mental sportif à distance | AK PRIME",
+    "description": "Préparation mentale sportive à distance : confiance, concentration, gestion de la pression et routines de match. Accompagnement non clinique pour sportifs et particuliers, en visio.",
+    "service_name": "Préparation mentale à distance",
+    "service_type": "Préparation mentale sportive non clinique",
+    "eyebrow": "PRÉPARATION MENTALE · À DISTANCE",
+    "h1": "Préparation mentale à distance.",
+    "h1_span": "Être prêt quand ça compte.",
+    "lede": "Confiance, concentration, gestion de la pression, recentrage après une erreur : développez des routines concrètes, entraînées et adaptées à vos compétitions ou à vos situations du quotidien.",
+    "hero_note": "Prépa physique et mentale à Palente Besançon Handball · Master STAPS · Approche non clinique",
+    "hero_media": '<img src="../assets/media/palente-victoire-25-23.webp" alt="Les joueuses de Palente Besançon Handball célèbrent une victoire 25-23 devant le but" width="1080" height="880" fetchpriority="high" decoding="async">',
+    "frame_class": "wide",
+    "art_tag": "PRÉPA MENTALE · PALENTE",
+    "art_text": "Palente Besançon Handball : montée en N2 sans perdre un match.",
+    "stats": [("N2", "montée invaincue avec Palente, en prépa physique et mentale"), ("Non clinique", "ni diagnostic ni psychothérapie"), ("100 %", "à distance, en visio"), ("20 min", "bilan découverte offert")],
+    "trust": [
+        ("Palente Besançon Handball", "Prépa physique et mentale · montée en N2 sans perdre un match"),
+        ("Master STAPS", "Entraînement et optimisation de la performance"),
+        ("Approche non clinique", "Des outils concrets, sans diagnostic ni psychothérapie"),
+    ],
+    "qual_h2": "Les ressources mentales qu’on entraîne.",
+    "qual_p": "Le mental se travaille comme le physique : avec des outils précis, répétés à l’entraînement avant d’être utilisés le jour J.",
+    "qualities": [
+        ("mountain", "Confiance", "Construire des repères solides sur ce que vous savez faire."),
+        ("eye", "Concentration", "Savoir où porter son attention, et la ramener quand elle s’échappe."),
+        ("wind", "Gestion de la pression", "Respiration et routines pour aborder les moments importants."),
+        ("calendar", "Routines de compétition", "Avant, pendant et après le match : un fil conducteur répété."),
+        ("loop", "Rebondir après une erreur", "Se recentrer vite pour jouer l’action suivante."),
+        ("spark", "Imagerie mentale", "Se projeter dans les situations clés pour mieux les aborder."),
+    ],
+    "week_kicker": "EXEMPLE DE ROUTINE",
+    "week_h2": "Une préparation qui se construit avant le jour J.",
+    "week_p": "Les outils sont entraînés en amont puis utilisés en compétition, avec un débriefing pour les ajuster.",
+    "week_key": "Compétition",
+    "week": [
+        ("J-3", "Imagerie", "prep", "Visualiser les situations clés"),
+        ("J-1", "Routine", "prep", "Repères et mots-clés"),
+        ("Avant", "Activation", "prep", "Respiration et recentrage"),
+        ("Jour J", "Match", "key", "Les outils en situation"),
+        ("Après", "Débrief", "rest", "Ce qui a marché, ce qu’on ajuste"),
+    ],
+    "legend": [("prep", "Outil entraîné"), ("key", "Compétition"), ("rest", "Débriefing")],
+    "week_note": "Exemple indicatif pour un sportif : les outils et le rythme sont choisis selon vos besoins, vos échéances et votre formule.",
+    "gallery": """<section class="section section-dark sp-gallery-section" id="victoires">
+  <div class="shell">
+    <div class="section-heading"><span class="kicker">SUR LE TERRAIN</span><h2>Le mental au service du collectif.</h2><p>Avec Palente Besançon Handball, en préparation physique et mentale : une saison invaincue et la montée en N2.</p></div>
+    <div class="sp-gallery two">
+      <figure><img src="../assets/media/palente-victoire-salle.webp" alt="Les joueuses et le staff de Palente Besançon Handball célèbrent une victoire" width="1180" height="1000" loading="lazy" decoding="async"><figcaption>La victoire, ensemble</figcaption></figure>
+      <figure><img src="../assets/media/palente-victoire.webp" alt="L’équipe de Palente Besançon Handball réunie après un match" width="840" height="660" loading="lazy" decoding="async"><figcaption>Le groupe après le match</figcaption></figure>
+    </div>
+  </div>
+</section>
+""",
+    "who_kicker": "MENTAL SPORTIF &amp; QUOTIDIEN",
+    "who_h2": "Une méthode adaptée aux situations qui comptent.",
+    "who_p": "Les besoins ne sont pas identiques avant une compétition, après une erreur ou dans une situation exigeante du quotidien. L’accompagnement part de votre contexte réel, sans routine universelle.",
+    "tiles": [
+        ("OBJECTIF", "Avant une compétition", "Préparer des routines et des repères d’attention pour aborder une échéance sportive."),
+        ("OBJECTIF", "Pendant et après l’effort", "Travailler le recentrage, le débriefing et les stratégies utilisables après une erreur."),
+        ("OBJECTIF", "Dans le quotidien", "Développer des routines de confiance et de concentration face à des objectifs non sportifs, dans un cadre non clinique."),
+    ],
+    "method_h2": "Un cadre rigoureux.<br>Une progression qui vous ressemble.",
+    "method_p": "L’accompagnement combine échanges, exercices et retours d’expérience. Les outils choisis sont mis en pratique, puis adaptés selon les situations vécues, sans promettre de transformation immédiate.",
+    "process": [
+        ("Comprendre", "Échanger sur les objectifs, les situations difficiles et le contexte."),
+        ("Prioriser", "Identifier ce qui mérite d’être travaillé : confiance, attention ou pression."),
+        ("Construire", "Respiration, imagerie, mots-clés ou routines selon le besoin."),
+        ("Pratiquer", "Mettre les outils à l’essai à l’entraînement, en match ou au quotidien."),
+        ("Ajuster", "Débriefer, observer leur pertinence et les faire évoluer."),
+    ],
+    "coach": "Diplômé d’un Master STAPS en entraînement et optimisation de la performance sportive, Alex Kieffer a assuré la préparation physique et mentale de Palente Besançon Handball, montée en N2 sans perdre un match, avec des exercices d’attention et des routines autour de la compétition. L’accompagnement proposé ici reste non clinique : il ne constitue ni un diagnostic psychologique ni une psychothérapie.",
+    "faq_h2": "Préparation mentale : vos questions.",
+    "faq_p": "Les informations pratiques pour choisir un accompagnement adapté à votre situation.",
+    "faq": [
+        ("Quel est l’intérêt de la préparation mentale sportive ?", "Elle permet d’explorer des stratégies de concentration, de préparation de compétition, de recentrage après une erreur et de gestion de la pression. Aucun résultat n’est garanti."),
+        ("Peut-on faire de la préparation mentale entièrement à distance ?", "Oui. Les échanges en visioconférence et les exercices à utiliser dans votre environnement peuvent être proposés à distance, selon la formule."),
+        ("Faut-il être sportif de haut niveau pour commencer ?", "Non. Le travail peut concerner des pratiquants amateurs ou confirmés. Les outils et les objectifs sont adaptés à la situation de chacun."),
+        ("Quelles routines travailler avant un match important ?", "Selon les besoins, respiration, imagerie, mots-clés, préparation attentionnelle et débriefing peuvent être explorés. Ces routines doivent être entraînées et adaptées, pas imposées le jour du match."),
+        ("La formule Particulier est-elle différente de la formule Sportif ?", "Oui. Particulier concerne les ressources mentales du quotidien ; Sportif articule le travail autour de l’entraînement, de la compétition et du calendrier sportif."),
+        ("Est-ce la même chose qu’un suivi psychologique ?", "Non. AK PRIME propose un accompagnement mental non clinique, sans diagnostic ni psychothérapie. En cas de souffrance psychique ou de symptômes persistants, contactez un professionnel de santé qualifié."),
+    ],
+    "final_h2": "Parlons de vos prochaines échéances.",
+    "final_p": "20 minutes en visio pour faire le point sur vos besoins et la formule la plus adaptée. Gratuit et sans engagement.",
+    "other_links": '<a href="../preparation-physique/">Préparation physique <span aria-hidden="true">↗</span></a><a href="../handball/">Handball <span aria-hidden="true">↗</span></a><a href="../coaching-sportif/">Forme &amp; Santé <span aria-hidden="true">↗</span></a>',
 }
 
 if __name__ == "__main__":
-    build(HANDBALL)
-    build(COMBAT)
+    for page in (HANDBALL, COMBAT, PHYSIQUE, FORME, MENTAL):
+        build(page)
