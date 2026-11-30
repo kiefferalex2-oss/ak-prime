@@ -157,7 +157,7 @@ def build(cfg):
         f'<div class="trust-item"><strong>{s}</strong><span>{t}</span></div>' for s, t in cfg["trust"]) + "\n</div></div>\n"
     html = replace_between(html, '<div class="trust-strip"', '<section class="section section-light" id="pour-qui">', trust)
     html = html.replace('<section class="section section-light" id="pour-qui">', rich_sections(cfg) + '<section class="section section-light" id="pour-qui">', 1)
-    html = html.replace('<link rel="stylesheet" href="../akp-ga4-consent.css?v=1">', '<link rel="stylesheet" href="../akp-ga4-consent.css?v=1">\n<link rel="stylesheet" href="../assets/akp-sport.css?v=9">', 1)
+    html = html.replace('<link rel="stylesheet" href="../akp-ga4-consent.css?v=1">', '<link rel="stylesheet" href="../akp-ga4-consent.css?v=1">\n<link rel="stylesheet" href="../assets/akp-sport.css?v=10">', 1)
 
     pour_qui = f'''<section class="section section-light" id="pour-qui">
   <div class="shell">
@@ -489,9 +489,18 @@ FORME = {
     "h1_span": "Un programme qui s’adapte à votre vie.",
     "lede": "Remise en forme, musculation ou reprise du sport : progressez avec un programme construit pour votre niveau, votre emploi du temps et votre matériel, à la maison ou en salle, suivi par un préparateur physique diplômé.",
     "hero_note": "Master STAPS · Préparateur physique diplômé · 100 % à distance",
-    "hero_media": '<video src="../assets/media/boxe-gainage.mp4" poster="../assets/media/boxe-gainage.webp" autoplay muted loop playsinline preload="metadata" aria-label="Alex Kieffer encadre un exercice de gainage en séance"></video>',
-    "art_tag": "EN SÉANCE",
-    "art_text": "Gainage et renforcement : la base, quel que soit votre niveau.",
+    "hero_media": ('<div class="sp-plan" role="img" aria-label="Exemple de séance de renforcement de 45 minutes : squat goblet, pompes inclinées, rowing haltère, fentes arrière et gainage">'
+                   '<div class="sp-plan-head"><span>EXEMPLE DE SÉANCE</span><small>Semaine 3 · séance 1 sur 3</small></div>'
+                   '<h3>Renforcement<span>45 min · à la maison</span></h3><ul>'
+                   + "".join(f'<li><i>{n}</i><b>{e}</b><em>{r}</em></li>' for n, e, r in [
+                       ("01", "Squat goblet", "3 × 10"), ("02", "Pompes inclinées", "3 × 8"),
+                       ("03", "Rowing haltère", "3 × 10"), ("04", "Fentes arrière", "2 × 8 / jambe"),
+                       ("05", "Gainage", "3 × 30 s")])
+                   + '</ul><div class="sp-plan-foot"><span>Progression du cycle</span><div class="sp-plan-bar"><i style="width:62%"></i></div>'
+                   '<small>Votre ressenti après la séance ajuste la suivante</small></div></div>'),
+    "frame_class": "plan",
+    "art_tag": "VOTRE PROGRAMME",
+    "art_text": "Des séances claires, adaptées à votre niveau et à votre matériel.",
     "stats": [("Master 2", "STAPS · entraînement et performance"), ("100 %", "à distance, à la maison ou en salle"), ("Sur mesure", "selon votre niveau et votre matériel"), ("20 min", "bilan découverte offert")],
     "trust": [
         ("Master STAPS", "Entraînement et optimisation de la performance"),
