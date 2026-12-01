@@ -110,9 +110,17 @@ document.addEventListener('click', async function(event) {
         loadSupabaseData().then(()=>render()).catch(e=>fail('actualisation Supabase',e.message));
       }else if(authUser&&authProfile?.role==='client'){
         // Réinitialise l’espace client si le module a été chargé après la session.
+        // L'espace client a souvent été affiché avant la fin du chargement des
+        // modules (bandeau du compte TEST, questionnaire initial…) : on le
+        // réaffiche une fois, sans relancer la connexion ni changer d'onglet.
+        // On évite seulement d'effacer une saisie en cours.
         if(clientPortalState?.client){
-          // Ne pas relancer la connexion ni réinitialiser l'onglet actif.
-          // Le prochain clic affichera naturellement les modules chargés.
+          const active=document.activeElement;
+          const typing=active&&active.matches?.('input,textarea,select,[contenteditable="true"]');
+          if(!typing){
+            try{renderClientPortal()}
+            catch(e){console.error('AK PRIME — réaffichage de l’espace client :',e)}
+          }
         }
       }
       return;
