@@ -47,20 +47,17 @@
  const LABEL_SECTIONS={
   mental:'Préparation mentale',
   p1:'Analyses vidéo',
-  p2:'Analyses vidéo P2',
-  p3:'Sommeil, budget macro & analyses vidéo P3',
+  p2:'Sommeil, budget macro & analyses vidéo P2',
   forme:'Nutrition & analyses vidéo'
  };
 
  function hasVideoReviews(c){
-   return (c?.pole==='Performance'&&['P1','P2','P3'].includes(c?.offer))||
+   return (c?.pole==='Performance'&&['P1','P2'].includes(c?.offer))||
       (c?.pole==='Forme & Santé'&&['Standard','Renforcé'].includes(c?.offer));
  }
  function videoPlan(c){
    if(c?.pole==='Performance'){
-     if(c.offer==='P1')return {mode:'month',n:2,label:'2 analyses par mois'};
-     if(c.offer==='P2')return {mode:'week',n:1,label:'1 analyse par semaine'};
-     if(c.offer==='P3')return {mode:'needs',n:null,label:'Selon les besoins (sans quota fixe)'};
+     if(['P1','P2'].includes(c.offer))return {mode:'needs',n:null,label:'Analyses illimitées'};
    }
    if(c?.pole==='Forme & Santé'){
      if(c.offer==='Standard')return {mode:'month',n:1,label:'1 analyse par mois'};
@@ -137,12 +134,12 @@
      '</div>';
  }
  function hasSleepDiary(c){
-   return c?.pole==='Performance'&&c?.offer==='P3';
+   return c?.pole==='Performance'&&c?.offer==='P2';
  }
  function toolKeys(c){
    const p=String(c?.pole||''),o=String(c?.offer||'').trim().toLowerCase();
    if(p==='Mental')return ['mental_session','mental_homework','mental_practice'];
-   if(p==='Performance'&&o==='p3')return ['macro_budget'];
+   if(p==='Performance'&&o==='p2')return ['macro_budget'];
    if(p==='Forme & Santé'&&o==='renforcé')return ['macro_budget'];
    // Aucun module mental dans les fiches Performance : toute préparation mentale
    // intégrée se traite dans les échanges/Optitrainer, pas dans un onglet séparé.
@@ -414,7 +411,7 @@
    const keys=toolKeys(c);
    const hasTools=keys.length||hasSleepDiary(c)||hasVideoReviews(c);
    const toolsTab=hasTools?'<button data-tab="offer-tools" class="'+(state.tab==='offer-tools'?'on':'')+'">'+
-     esc(c.pole==='Mental'?'Préparation mentale':c.offer==='P3'?'Sommeil, macros & vidéos':c.pole==='Forme & Santé'&&c.offer==='Renforcé'?'Nutrition & vidéos':hasSleepDiary(c)?'Sommeil & vidéos':'Analyses vidéo')+'</button>':'';
+     esc(c.pole==='Mental'?'Préparation mentale':c.offer==='P2'?'Sommeil, macros & vidéos':c.pole==='Forme & Santé'&&c.offer==='Renforcé'?'Nutrition & vidéos':hasSleepDiary(c)?'Sommeil & vidéos':'Analyses vidéo')+'</button>':'';
    const rightsTab='<button data-tab="entitlements" class="'+(state.tab==='entitlements'?'on':'')+'">Prestations incluses</button>';
    return labelled.replace(/(<div class="card tabs no-print">[\s\S]*?)(<\/div>)/,
      (_,before,end)=>before+rightsTab+toolsTab+end);
