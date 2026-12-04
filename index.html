@@ -2423,8 +2423,8 @@ function offerBaseMonthlyPrice(pole,offer){
    if(o.includes('standard'))return 75;
  }
  if(p.includes('performance')){
-   if(/\bp3\b/.test(o))return 249;
-   if(/\bp2\b/.test(o))return 149;
+   if(/\bp3\b/.test(o))return 199;
+   if(/\bp2\b/.test(o))return 199;
    if(/\bp1\b/.test(o))return 99;
  }
  if(p.includes('mental')){
@@ -2440,7 +2440,7 @@ function publicOfferCode(pole,offer){
    if(o.includes('standard'))return 'forme_standard';
  }
  if(p.includes('performance')){
-   if(/\bp3\b/.test(o))return 'performance_p3';
+   if(/\bp3\b/.test(o))return 'performance_p2';
    if(/\bp2\b/.test(o))return 'performance_p2';
    if(/\bp1\b/.test(o))return 'performance_p1';
  }
@@ -2946,9 +2946,9 @@ function onboarding(c){
 function offerSpecificBlocks(c){
  const offer=String(c.offer||'').toLowerCase();
  const labels=c.pole==='Performance'
-   ? (offer==='p3'
+   ? (offer==='p2'
       ? ['Contexte sportif & calendrier','Récupération','Sommeil','Nutrition — besoins / macros','Périodes de forte charge / compétition','Cycle menstruel si la sportive souhaite le suivre']
-      : offer==='p2'
+      : offer==='p1'
         ? ['Contexte sportif & calendrier','Récupération','Échauffement individualisé','Cycle menstruel si la sportive souhaite le suivre']
         : ['Contexte sportif & calendrier','Contraintes essentielles'])
    : c.pole==='Forme & Santé'
@@ -3241,7 +3241,7 @@ function passportTopProgress(groups,limit=3){
 function passportSleepEligible(m){
  // Fonctionnalité prévue exclusivement dans la formule Performance Premium.
  // Cette même rubrique est visible pour le coach dans le dossier du client.
- return String(m?.pole||'')==='Performance'&&String(m?.offer||'').toUpperCase()==='P3';
+ return String(m?.pole||'')==='Performance'&&String(m?.offer||'').toUpperCase()==='P2';
 }
 function passportBookNav(){
  const items=[['overview','Sommaire'],['profile','Profil sportif'],['cycle','Cycle'],['progress','Progression'],['timeline','Chronologie'],['followup','Suivi']];
@@ -6445,7 +6445,7 @@ function showAuth(message='',isError=false){
  const offerDetails=params.get('offre')||'';
  const offerChoose=params.get('choisir')||'';
  const supportedDocs=['privacy','mentions','cgv','mediation','withdrawal'];
- const supportedCodes=['forme_standard','forme_renforce','performance_p1','performance_p2','performance_p3','mental_particulier','mental_sportif'];
+ const supportedCodes=['forme_standard','forme_renforce','performance_p1','performance_p2','mental_particulier','mental_sportif'];
  // The public SEO landing pages link to the SAME offer cards and checkout as the main site.
  // Never accept arbitrary content or HTML from query parameters.
  const requestedCode=supportedCodes.includes(offerChoose)?offerChoose:supportedCodes.includes(offerDetails)?offerDetails:'';
