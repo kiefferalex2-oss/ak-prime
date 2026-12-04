@@ -4110,7 +4110,7 @@ function openRenewalModal(cl){
 }
 
 function newClientOfferOptions(pole){
- const map={'Performance':['P1','P2','P3'],'Forme & Santé':['Standard','Renforcé'],'Mental':['Particulier','Sportif']};
+ const map={'Performance':['P1','P2'],'Forme & Santé':['Standard','Renforcé'],'Mental':['Particulier','Sportif']};
  return (map[pole]||[]).map(x=>'<option>'+esc(x)+'</option>').join('');
 }
 function openNewClient(){
@@ -4535,7 +4535,7 @@ function renderClientBilling(s){
 
  const invoices=(s.invoices||[]).slice().sort((a,b)=>String(b.issue_date).localeCompare(String(a.issue_date)));
  const rows=invoices.length?invoices.map(i=>'<div class="client-section-card"><div class="row between"><div><div class="muted tiny">FACTURE</div><h3 style="margin:4px 0">'+esc(i.invoice_number)+'</h3><div class="muted tiny">Émise le '+fmtDate(i.issue_date)+' • prestation du '+fmtDate(i.service_date)+'</div></div><div style="text-align:right"><div style="font-size:19px;font-weight:900">'+centsMoney(i.amount_incl_tax_cents)+'</div><span class="status '+invoiceStatusTone(i.payment_status)+'">'+esc(invoiceStatusLabel(i.payment_status))+'</span></div></div><button class="btn ghost small clientPrintInvoice" data-id="'+i.id+'" style="margin-top:12px">Imprimer / enregistrer en PDF</button></div>').join(''):(s.client?.is_test?'<div class="client-section-card" style="padding:24px"><div class="row between" style="align-items:flex-start;gap:12px;flex-wrap:wrap"><div><div class="muted tiny" style="letter-spacing:.12em;font-weight:900">APERÇU DE FACTURATION • SIMULATION</div><h3 style="margin:7px 0">Exemple du rendu final</h3><p class="muted tiny">Exemples d’affichage uniquement, non des factures émises. Aucun paiement enregistré.</p></div><span class="status amber">Non valable</span></div>'+
- ['Octobre 2026','Septembre 2026','Août 2026'].map((period,i)=>'<div class="item row between" style="margin-top:12px;padding:16px 18px;gap:15px;flex-wrap:wrap"><div><strong>Accompagnement Performance P3</strong><div class="muted tiny" style="margin-top:5px">'+period+' • Pièce illustrative n° '+(i+1)+'</div></div><span class="status blue">Démonstration</span></div>').join('')+
+ ['Octobre 2026','Septembre 2026','Août 2026'].map((period,i)=>'<div class="item row between" style="margin-top:12px;padding:16px 18px;gap:15px;flex-wrap:wrap"><div><strong>Accompagnement Performance P2</strong><div class="muted tiny" style="margin-top:5px">'+period+' • Pièce illustrative n° '+(i+1)+'</div></div><span class="status blue">Démonstration</span></div>').join('')+
  '<div class="muted tiny" style="margin-top:13px">Une facture réellement émise affichera son numéro, son montant et son PDF. Aucun document fiscal fictif n’a été créé.</div></div>':
  '<div class="client-section-card"><h3>Mes factures</h3><div class="muted">Aucune facture disponible pour le moment.</div></div>');
  return '<div class="client-main akWowBillingPage"><div class="client-page-head"><div><h2>Ton espace administratif.</h2><p>Tous tes documents de facturation AK PRIME, au même endroit.</p></div><span class="status blue">'+(s.client?.is_test&&invoices.length===0?'Mode démonstration':invoices.length+' document'+(invoices.length>1?'s':''))+'</span></div><div class="akWowBillingList">'+rows+'</div></div>';
@@ -4693,7 +4693,7 @@ function renderBookingPanel(s){
    '<button class="btn danger small clientCancelVisio" data-id="'+next.id+'" data-late="'+(late?'1':'0')+'">Annuler</button>'+
    (normalizeWhatsAppNumber(s.appSettings?.whatsapp_number)?'<a class="btn primary small" href="'+esc(whatsappUrl(s.appSettings.whatsapp_number,'Bonjour Alex, je suis prêt(e) pour notre visio AK PRIME du '+fmtDateTime(next.starts_at)+'.'))+'" target="_blank" rel="noopener" style="text-decoration:none">📹 WhatsApp</a>':'')+
    '</div></div>';
- })():(preview?'<div class="client-section-card akWowUpcoming" style="margin-top:0"><div class="muted tiny">APERÇU FICTIF · VISIO NON RÉSERVÉE</div><strong style="font-size:18px">'+fmtDateTime(preview.starts_at)+'</strong><div class="muted tiny" style="margin-top:6px">Simulation de suivi P3, 30 min. Aucun vrai créneau bloqué ni quota consommé.</div><div class="muted tiny" style="margin-top:8px">Réservation réelle possible avec les créneaux ci-dessous.</div></div>':
+ })():(preview?'<div class="client-section-card akWowUpcoming" style="margin-top:0"><div class="muted tiny">APERÇU FICTIF · VISIO NON RÉSERVÉE</div><strong style="font-size:18px">'+fmtDateTime(preview.starts_at)+'</strong><div class="muted tiny" style="margin-top:6px">Simulation de suivi P2, 30 min. Aucun vrai créneau bloqué ni quota consommé.</div><div class="muted tiny" style="margin-top:8px">Réservation réelle possible avec les créneaux ci-dessous.</div></div>':
 '<div class="client-section-card akWowUpcoming" style="margin-top:0"><div class="muted tiny">PROCHAINE VISIO</div><strong style="font-size:18px">Aucune visio réservée</strong><div class="muted tiny" style="margin-top:5px">Choisis un créneau ci-dessous.</div></div>');
  const weekButtons=[0,1,2].map(i=>'<button class="clientWeekBtn '+(clientVisioWeek===i?'on':'')+'" data-week="'+i+'">Semaine '+(i+1)+' <span class="tiny" style="opacity:.7">('+weeks[i].length+')</span></button>').join('');
  const dayButtons=dates.map(date=>{
@@ -4945,35 +4945,10 @@ const AKP_OFFER_RIGHTS=Object.freeze({
   }
  },
  "performance|p1": {
-  "label": "Performance : Essentiel",
-  "summary": [
-   "Programmation sportive individualisée et charge sRPE, sans pilotage systématique de l’état de forme",
-   "2 analyses vidéo par mois via WhatsApp et retest à 6 semaines"
-  ],
-  "groups": {
-   "Optitrainer": [
-    "Programmation individualisée selon le sport, le calendrier, le matériel et les objectifs",
-    "Suivi de charge sRPE (effort ressenti × durée)",
-    "Échauffement individualisé selon le sport, les objectifs et la séance, dans Optitrainer",
-    "Allègement de la charge et corrections si charge excessive, fatigue inhabituelle, gêne, douleur ou difficulté ; sans pilotage systématique par Hooper"
-   ],
-   "WhatsApp": [
-    "Jusqu’à 2 analyses techniques vidéo par mois ; envoi et retour via WhatsApp, sans stockage sur AK PRIME"
-   ],
-   "AK PRIME": [
-    "Questionnaire initial et Passeport AK PRIME avec tests, cycles, historique et progression",
-    "Tests à distance selon les besoins et retest à 6 semaines"
-   ],
-   "Visios": [
-    "1 visio de 30 minutes par mois"
-   ]
-  }
- },
- "performance|p2": {
-  "label": "Performance : Avancé",
+  "label": "Performance : Classique",
   "summary": [
    "Charge + état de forme Hooper avec ajustements hebdomadaires dans Optitrainer",
-   "Analyse vidéo hebdomadaire via WhatsApp et 2 visios de 30 min par mois"
+   "Analyses vidéo illimitées et une visio de 30 min toutes les deux semaines"
   ],
   "groups": {
    "Optitrainer": [
@@ -4985,18 +4960,18 @@ const AKP_OFFER_RIGHTS=Object.freeze({
     "Prise en compte du cycle menstruel lorsque pertinent"
    ],
    "WhatsApp": [
-    "1 analyse vidéo par semaine des mouvements prioritaires, via WhatsApp"
+    "Analyses vidéo illimitées, via WhatsApp"
    ],
    "AK PRIME": [
     "Questionnaire initial et Passeport AK PRIME : tests, cycles et progression",
     "Retest à 6 semaines"
    ],
    "Visios": [
-    "2 visios de 30 minutes par mois"
+    "Une visio de 30 minutes toutes les deux semaines"
    ]
   }
  },
- "performance|p3": {
+ "performance|p2": {
   "label": "Performance : Premium",
   "summary": [
    "Ajustement de la charge sous 48 h si la fatigue ou le sommeil le nécessite",
@@ -5005,7 +4980,7 @@ const AKP_OFFER_RIGHTS=Object.freeze({
   "groups": {
    "Optitrainer": [
     "Programmation individualisée et suivi sRPE (effort ressenti × durée)",
-    "Hooper (fatigue, sommeil, stress, douleurs), suivi rapproché et ajustements sous 48 h si nécessaire",
+    "Hooper (fatigue, sommeil, stress, douleurs), suivi quotidien et ajustements sous 48 h si nécessaire",
     "Échauffement individualisé et prise en compte du cycle menstruel lorsque pertinent",
     "Séances de récupération dédiées lorsque nécessaire, en plus des adaptations de charge",
     "Préparation aux périodes de compétition et de forte charge ; techniques mentales intégrées si utiles"
@@ -5020,7 +4995,7 @@ const AKP_OFFER_RIGHTS=Object.freeze({
     "Budget calorique et macronutriments personnalisé dans AK PRIME, sans menus alimentaires"
    ],
    "Visios": [
-    "Jusqu’à 1 visio de 30 minutes par semaine"
+    "1 visio de 30 minutes par semaine"
    ]
   }
  },
@@ -5083,7 +5058,7 @@ function publicOfferPreview(pole,name){
 }
 function publicOfferCard(pole,name,price,tag,headline,fit,items,difference='',featured=false){
  price=publicCatalogPrice(pole,name,price);
- const displayName=pole==='Performance'?({P1:'Essentiel',P2:'Avancé',P3:'Premium'}[name]||name):pole==='Mental'&&name==='Sportif'?'Sportif(ve)':pole==='Mental'&&name==='Particulier'?'Particulier(e)':name;
+ const displayName=pole==='Performance'?({P1:'Classique',P2:'Premium'}[name]||name):pole==='Mental'&&name==='Sportif'?'Sportif(ve)':pole==='Mental'&&name==='Particulier'?'Particulier(e)':name;
  const eyebrow=pole==='Performance'?'PERFORMANCE & RÉATHLÉTISATION':pole==='Forme & Santé'?'FORME & SANTÉ':tag||pole;
  const differences=akOfferCardDifferences(pole,name);
  return '<div class="public-offer-card publicOfferDetailCard '+(featured?'featured':'')+'" role="button" tabindex="0" data-pole="'+esc(pole)+'" data-name="'+esc(name)+'" data-price="'+esc(price)+'">'+
@@ -5165,11 +5140,10 @@ function renderPublicSite(){
  '<div class="akOptiSection">'+akOptitrainerVisual(false)+'</div></div>'+
  '</div></section>'+
   '<section class="public-section dark" id="offres"><div class="public-section-inner"><div class="public-section-head"><div class="kicker">Les offres</div><h2>Choisissez l’accompagnement qui vous correspond.</h2><p>Comparez les formules de chaque pôle. Sélectionnez une offre pour découvrir les prestations incluses et ce qui la distingue.</p></div>'+
- '<div class="public-offer-group"><div class="public-offer-group-title"><div><h3>Performance & Réathlétisation</h3><p>Préparation physique ou retour progressif au sport après une blessure : trois niveaux de suivi adaptés à votre objectif.</p></div></div>'+
+ '<div class="public-offer-group"><div class="public-offer-group-title"><div><h3>Performance & Réathlétisation</h3><p>Préparation physique ou retour progressif au sport après une blessure : deux niveaux de suivi adaptés à votre objectif.</p></div></div>'+
   '<div class="public-offers">'+
- publicOfferCard('Performance','P1','99','Essentiel','Une préparation physique ou une réathlétisation sur mesure, avec des repères clairs pour mesurer vos progrès.','Vous souhaitez un plan individualisé et mesuré, avec une bonne autonomie entre les bilans.',['Programmation selon sport, calendrier, niveau et matériel','Tests réalisables à distance selon les besoins','Analyse technique vidéo : jusqu’à 2 vidéos / mois','Suivi de charge sRPE + check-in hebdomadaire','Échauffement individualisé','Retest systématique à 6 semaines','Allègement de charge si surcharge, fatigue inhabituelle, douleur ou difficulté signalée','1 visio de 30 min / mois','Optitrainer + Passeport AK PRIME'],'P1 protège et adapte la charge si nécessaire, sans pilotage hebdomadaire systématique du bien-être par questionnaire Hooper.')+
- publicOfferCard('Performance','P2','149','Avancé','Votre préparation physique ou votre réathlétisation évolue chaque semaine selon vos séances, votre état de forme et votre contexte.','Vous souhaitez que la semaine suivante soit adaptée à votre charge et à votre bien-être.',['Tout le contenu P1','Analyse technique vidéo hebdomadaire des mouvements prioritaires, regroupée dans un envoi','Questionnaire Hooper : fatigue, stress, sommeil perçu et douleurs musculaires','Ajustement hebdomadaire selon charge + Hooper + contexte sportif','Gestion anticipée de la récupération selon sRPE et Hooper, sans séance dédiée supplémentaire','Prise en compte du cycle menstruel chez les femmes pour contextualiser symptômes, bien-être et charge','2 visios de 30 min / mois','Retest à 6 semaines'],'P2 = pilotage de la semaine. Hooper, charge et contexte servent à décider chaque semaine des ajustements à apporter.',true)+
- publicOfferCard('Performance','P3','249','Premium','Un suivi rapproché pour ajuster votre préparation physique ou votre retour au sport lorsque votre état de forme le nécessite.','Vous souhaitez une prise en charge plus réactive de la fatigue, du sommeil, de la récupération et des périodes exigeantes.',['Tout le contenu P2','Analyse technique vidéo des mouvements utiles issus des séances, selon les besoins','Suivi complet du sommeil : durée, qualité perçue, régularité et évolution','Budget calorique et macronutriments adapté aux besoins sportifs, sans menus','Ajustement de la programmation sous 48 h lorsque l’état de forme le nécessite','Séances de récupération dédiées ajoutées lorsque nécessaire','Suivi rapproché des périodes de forte charge et des compétitions','Prise en compte du cycle menstruel chez les femmes','Jusqu’à 1 visio de 30 min / semaine','Retest à 6 semaines puis réévaluations selon les besoins'],'P3 = pilotage rapproché. Le sommeil et l’état de forme sont suivis plus finement, avec une capacité d’ajustement sous 48 h et de vraies séances de récupération dédiées.')+
+ publicOfferCard('Performance','P1','99','Classique','Une préparation physique individualisée avec suivi hebdomadaire.','Un suivi régulier avec autonomie entre les bilans.',['Programmation individualisée','Tests et retest à 6 semaines','Analyses vidéo illimitées','Suivi sRPE et bilan hebdomadaire','Hooper','Prise en compte du cycle menstruel','Adaptation hebdomadaire des charges et entraînements','Visio de 30 min toutes les deux semaines'],'Une préparation individualisée avec pilotage hebdomadaire.')+
+ publicOfferCard('Performance','P2','199','Premium','Un accompagnement complet à la performance au quotidien.','Un suivi rapproché et réactif.',['Tout le contenu P1','Suivi quotidien de la disponibilité physique','Adaptation sous 48 h si nécessaire','Suivi approfondi du sommeil','Budget calorique et macronutriments','Séances de récupération individualisées','Visio de 30 min chaque semaine','Échanges prioritaires'],'Une adaptation plus réactive autour de tes échéances.',true)+
  '</div></div>'+
  '<div class="public-offer-group"><div class="public-offer-group-title"><div><h3>Forme & Santé</h3><p>Deux niveaux de suivi selon le degré d’adaptation souhaité.</p></div></div>'+
   '<div class="public-offers">'+
@@ -5324,9 +5298,8 @@ function openPublicLogin(message='',isError=false){
 function poleOfferMini(pole,name,price,subtitle,featured=false){
  price=publicCatalogPrice(pole,name,price);
  const perf={
-  P1:{label:'Essentiel',summary:'Une programmation individualisée avec un suivi régulier.',points:['Programmation adaptée à votre discipline','Suivi de charge (sRPE)','Échauffement individualisé','Allègement si nécessaire','2 analyses vidéo / mois','Réévaluation à 6 semaines','1 visio / mois']},
-  P2:{label:'Avancé',summary:'Un suivi plus précis, avec des adaptations chaque semaine.',points:['Tout le contenu P1','Analyse vidéo hebdomadaire','Questionnaire de bien-être (Hooper)','Ajustements hebdomadaires','Prise en compte du cycle menstruel','2 visios / mois']},
-  P3:{label:'Premium',summary:'Un accompagnement rapproché, avec une gestion approfondie de votre état de forme.',points:['Tout le contenu P2','Analyses vidéo selon vos besoins','Suivi complet du sommeil','Ajustements sous 48 h','Récupération dédiée','Repères nutritionnels personnalisés (macros)']}
+  P1:{label:'Classique',summary:'Une préparation individualisée avec suivi hebdomadaire.',points:['Programmation adaptée','Suivi sRPE et Hooper','Prise en compte du cycle menstruel','Adaptations hebdomadaires','Analyses vidéo illimitées','Retest à 6 semaines','Visio de 30 min toutes les deux semaines']},
+  P2:{label:'Premium',summary:'Un accompagnement quotidien à la performance.',points:['Tout le contenu P1','Suivi quotidien de la disponibilité physique','Suivi complet du sommeil','Ajustements sous 48 h','Récupération dédiée','Repères nutritionnels personnalisés (macros)','Visio de 30 min chaque semaine','Échanges prioritaires']}
  };
  const forme={
   Standard:{label:'Standard',summary:'Un programme adapté à vos objectifs, avec suivi de charge, sans suivi régulier de l’état de forme.',points:['Programmation individualisée','Suivi hebdomadaire de charge (Optitrainer)','1 analyse vidéo / mois maximum','Corrections si difficulté signalée','1 visio / mois']},
@@ -5374,9 +5347,9 @@ function openPublicPoleDetails(key){
    intro:'Deux domaines complémentaires, selon votre besoin : développer vos performances sportives ou préparer votre retour au sport après une blessure.',
    forWho:['Préparation physique : force, puissance, vitesse, explosivité, endurance et changements de direction, selon les exigences de votre discipline.','Réathlétisation : restauration progressive des capacités physiques, réexposition aux contraintes sportives et préparation du retour à l’entraînement, en complément du suivi de santé lorsque nécessaire.'], 
    work:['Programmation de la force et des qualités neuromusculaires','Planification des charges et organisation des cycles d’entraînement','Tests de terrain réalisables à distance : force estimée, saut, vitesse, changements de direction, VMA/VMI selon le contexte','Analyse vidéo des mouvements et suivi de charge interne (sRPE)','Suivi de l’état de forme, de la récupération et du sommeil selon la formule','Repères nutritionnels personnalisés : estimation des besoins énergétiques et répartition des macronutriments selon la formule','Prise en compte du cycle menstruel et des symptômes rapportés pour guider les ajustements réguliers selon la formule'], 
-   flow:[['01','Évaluer','Questionnaire, contexte sportif et tests réalisables à distance.'],['02','Planifier','Construire le cycle selon sport, calendrier et contraintes.'],['03','Suivre','sRPE, retours et Hooper à partir de P2.'],['04','Adapter','Du correctif en P1 au pilotage sous 48 h en P3.']],
+   flow:[['01','Évaluer','Questionnaire, contexte sportif et tests réalisables à distance.'],['02','Planifier','Construire le cycle selon sport, calendrier et contraintes.'],['03','Suivre','sRPE, retours et Hooper dans les deux offres.'],['04','Adapter','Du suivi hebdomadaire en P1 au pilotage sous 48 h en P2.']],
    note:'Les tests et outils sont choisis en fonction du sport, du matériel et des conditions de réalisation à distance. La réathlétisation intervient en complément de la prise en charge médicale ou kinésithérapique lorsque celle-ci est nécessaire.',
-   offers:[['Performance','P1',99,'Programme + sRPE + 2 vidéos/mois + retest S6 + 1 visio/mois.',false],['Performance','P2',149,'P1 + analyse vidéo hebdo + Hooper + ajustement hebdo + cycle + 2 visios/mois.',true],['Performance','P3',249,'P2 + vidéo selon besoins + sommeil complet + macros + ajustement sous 48 h + récupération dédiée.',false]]
+   offers:[['Performance','P1',99,'Programme + sRPE + Hooper + cycle + vidéo illimitée + visio toutes les deux semaines.',false],['Performance','P2',199,'P1 + suivi quotidien + sommeil + macros + ajustement sous 48 h + récupération dédiée + visio hebdomadaire.',true]]
   },
   forme:{
    label:'PÔLE FORME & SANTÉ',title:'Forme & Santé',
@@ -5425,20 +5398,14 @@ function publicOfferDetailData(pole,name){
   },
   'performance|p1':{
    title:'Performance : P1',
-   promise:'La base complète de préparation physique à distance : planification, suivi de charge, vidéo et réévaluation.',
-   diff:'P1 suit la charge sRPE et peut alléger ou réorganiser l’entraînement lorsque la fatigue, une surcharge ou une difficulté le justifie. Le pilotage hebdomadaire par Hooper commence en P2.',
-   example:'Tu peux envoyer jusqu’à 2 vidéos dans le mois, par exemple un squat et un sprint, pour une analyse technique. À 6 semaines, le retest permet de vérifier l’évolution et de préparer la suite.'
+   promise:'Le niveau où la charge et le bien-être commencent à piloter réellement la semaine suivante.',
+   diff:'Hooper, analyses vidéo illimitées et ajustement hebdomadaire de la programmation.',
+   example:'Après un match chargé, ton sRPE monte et ton Hooper montre plus de fatigue et de courbatures. La semaine suivante peut être allégée, réorganisée et accompagnée d’un échauffement adapté.'
   },
   'performance|p2':{
    title:'Performance : P2',
-   promise:'Le niveau où la charge et le bien-être commencent à piloter réellement la semaine suivante.',
-   diff:'P2 ajoute Hooper, l’analyse vidéo hebdomadaire des priorités et un ajustement hebdomadaire de la programmation.',
-   example:'Après un match chargé, ton sRPE monte et ton Hooper montre plus de fatigue et de courbatures. La semaine suivante peut être allégée, réorganisée et accompagnée d’un échauffement adapté.'
-  },
-  'performance|p3':{
-   title:'Performance : P3',
    promise:'Le suivi le plus rapproché pour les périodes où fatigue, sommeil, compétition et récupération demandent plus de réactivité.',
-   diff:'P3 ajoute le suivi complet du sommeil, le budget calorique/macros, des ajustements sous 48 h lorsque l’état de forme le nécessite et des séances de récupération dédiées.',
+   diff:'P2 ajoute le suivi complet du sommeil, le budget calorique/macros, des ajustements sous 48 h lorsque l’état de forme le nécessite et des séances de récupération dédiées.',
    example:'Tu reviens d’un déplacement avec deux nuits courtes et une fatigue marquée. Si les données le justifient, le microcycle peut être ajusté sous 48 h et une séance de récupération dédiée ajoutée.'
   },
   'mental|particulier':{
@@ -5464,9 +5431,8 @@ function publicOfferDetailData(pole,name){
 function akOfferDemoConfiguration(pole,name){
  const key=(String(pole||'')+'|'+String(name||'')).toLowerCase();
  const specs={
-  'performance|p1':{label:'Performance · Essentiel P1',first:'Thomas',last:'Martin',sport:'Handball',level:'N2',specialty:'Arrière',quota:1,period:'month',minutes:30,video:'2 vidéos / mois',goal:'Force, détente et agilité',sleep:false,macros:false,mental:false},
-  'performance|p2':{label:'Performance · Avancé P2',first:'Thomas',last:'Martin',sport:'Handball',level:'N2',specialty:'Arrière',quota:2,period:'month',minutes:30,video:'Analyse hebdomadaire',goal:'Charge, Hooper et explosivité',sleep:false,macros:false,mental:false},
-  'performance|p3':{label:'Performance · Premium P3',first:'Thomas',last:'Martin',sport:'Handball',level:'N2',specialty:'Arrière',quota:1,period:'week',minutes:30,video:'Vidéo selon besoins',goal:'Puissance, sommeil et récupération',sleep:true,macros:true,mental:false},
+  'performance|p1':{label:'Performance · Classique P1',first:'Thomas',last:'Martin',sport:'Handball',level:'N2',specialty:'Arrière',quota:2,period:'month',minutes:30,video:'Analyses illimitées',goal:'Charge, Hooper et explosivité',sleep:false,macros:false,mental:false},
+  'performance|p2':{label:'Performance · Premium P2',first:'Thomas',last:'Martin',sport:'Handball',level:'N2',specialty:'Arrière',quota:1,period:'week',minutes:30,video:'Analyses illimitées',goal:'Puissance, sommeil et récupération',sleep:true,macros:true,mental:false},
   'forme & santé|standard':{label:'Forme & Santé · Standard',first:'Camille',last:'Laurent',sport:'Musculation et fitness',level:'Loisir',specialty:'Remise en forme',quota:1,period:'month',minutes:30,video:'1 vidéo / mois',goal:'Reprendre durablement',sleep:false,macros:false,mental:false},
   'forme & santé|renforcé':{label:'Forme & Santé · Renforcé',first:'Camille',last:'Laurent',sport:'Musculation et fitness',level:'Loisir',specialty:'Condition physique',quota:2,period:'month',minutes:30,video:'1 vidéo / semaine',goal:'Progression et habitudes durables',sleep:false,macros:true,mental:false},
   'mental|particulier':{label:'Préparation mentale · Particulier(e)',first:'Léa',last:'Moreau',sport:'',level:'Accompagnement individuel',specialty:'Confiance et émotions',quota:1,period:'week',minutes:45,video:'Exercices et routines',goal:'Stress et confiance en soi',sleep:false,macros:false,mental:true},
@@ -5611,7 +5577,7 @@ function akOfferDemoState(pole,name){
   },
   reference_stats:cfg.mental?{}:{
    weekly_load:athlete?1360:890,
-   hooper_mean:(name==='P1'||name==='Standard')?null:(athlete?12:11),
+   hooper_mean:(name==='Standard')?null:(athlete?12:11),
    period_start:akOfferDemoDay(-28),period_end:akOfferDemoDay(-1),
    source:'Simulation : relevés de charge hebdomadaires Optitrainer',
    notes:'Référence fictive consolidée sur quatre semaines ; charge exprimée en unités arbitraires (sRPE × durée).'
@@ -5754,33 +5720,23 @@ function akOfferConcreteItems(pole,name){
  const key=(String(pole||'')+'|'+String(name||'')).toLowerCase();
  const offers={
   'performance|p1':[
-   'Programme individualisé accessible sur Optitrainer selon ton sport, tes objectifs, ton calendrier et ton matériel.',
-   'Charge de chaque séance suivie par sRPE (effort ressenti × durée).',
-   'Échauffement individualisé selon la séance, tes objectifs et ton sport.',
-   'Charge allégée ou plan ajusté si le suivi sRPE, une fatigue inhabituelle, une douleur ou une difficulté le justifient.',
-   'Jusqu’à 2 analyses techniques vidéo par mois via WhatsApp.',
-   '1 visio de 30 minutes par mois.',
-   'Tests physiques adaptés au distanciel et retest à 6 semaines.',
-   'Passeport AK PRIME : cycles, résultats et progression.'
-  ],
-  'performance|p2':[
    'Programme individualisé accessible sur Optitrainer selon sport, calendrier, objectifs et matériel.',
    'Charge sRPE (effort ressenti × durée) et Hooper (fatigue, sommeil, stress, douleurs).',
    'Adaptation hebdomadaire du volume, de l’intensité ou du contenu selon charge et Hooper.',
    'Échauffement individualisé ; récupération anticipée chaque semaine grâce aux données sRPE et Hooper.',
-   '1 analyse vidéo par semaine des mouvements prioritaires via WhatsApp.',
-   '2 visios de 30 minutes par mois.',
+   'Analyses vidéo illimitées via WhatsApp.',
+   'Une visio de 30 minutes toutes les deux semaines.',
    'Tests initiaux, retest à 6 semaines et progression dans le Passeport AK PRIME.',
    'Prise en compte du cycle menstruel lorsque pertinent.'
   ],
-  'performance|p3':[
+  'performance|p2':[
    'Séances individualisées sur Optitrainer, avec suivi sRPE (effort ressenti × durée).',
-   'Hooper (fatigue, sommeil, stress, douleurs), suivi rapproché et agenda détaillé du sommeil.',
+   'Hooper (fatigue, sommeil, stress, douleurs), suivi quotidien et agenda détaillé du sommeil.',
    'Ajustement de la charge sous 48 h si la fatigue, le sommeil ou le contexte le justifient.',
    'Échauffement individualisé et séances de récupération dédiées si nécessaire.',
    'Analyses vidéo via WhatsApp selon les besoins, sans nombre fixe annoncé.',
    'Budget calorique et macronutriments personnalisé, sans menus alimentaires.',
-   'Jusqu’à 1 visio de 30 minutes par semaine.',
+   '1 visio de 30 minutes par semaine.',
    'Retest à 6 semaines, puis réévaluations supplémentaires selon les besoins.',
    'Prise en compte du cycle menstruel lorsque pertinent.'
   ],
@@ -5856,33 +5812,11 @@ function akOfferCardDifferences(pole,name){
    }
   },
   'performance':{
-   labels:['Analyse vidéo','Visios','Adaptation de charge','Charge / état de forme','Récupération','Nutrition'],
-   offers:{
-    p1:[
-     ['Jusqu’à 2 / mois','Analyse technique'],
-     ['1 × 30 min / mois'],
-     ['Si surcharge ou alerte','Allègement si nécessaire'],
-     ['sRPE (effort × durée)','Ressenti après chaque séance'],
-     ['Allègement de charge','Selon la fatigue'],
-     ['Non incluse']
-    ],
-    p2:[
-     ['1 / semaine','Mouvements prioritaires'],
-     ['2 × 30 min / mois'],
-     ['Chaque semaine','Selon charge et Hooper'],
-     ['sRPE + Hooper','Fatigue, sommeil, stress'],
-     ['Anticipation hebdomadaire','Charge ajustée, sans séance dédiée'],
-     ['Non incluse']
-    ],
-    p3:[
-     ['Selon les besoins','Sans quota fixe'],
-     ['Jusqu’à 1 × 30 min / semaine'],
-     ['Sous 48 h si besoin','Selon les signaux recueillis'],
-     ['Hooper + agenda sommeil','Suivi approfondi'],
-     ['Séances dédiées','Lorsque nécessaire'],
-     ['Budget kcal + macros','Sans menus']
-    ]
-   }
+    labels:['Analyse vidéo','Visios','Adaptation de charge','Charge / état de forme','Récupération','Nutrition'],
+    offers:{
+     p1:[['Illimitées'],['30 min toutes les deux semaines'],['Chaque semaine'],['sRPE + Hooper','Cycle menstruel si pertinent'],['Gestion hebdomadaire'],['Non incluse']],
+     p2:[['Illimitées'],['30 min chaque semaine'],['Sous 48 h si besoin'],['Suivi quotidien','Hooper + agenda sommeil'],['Séances dédiées'],['Budget kcal + macros']]
+    }
   },
   'mental':{
    labels:['Contexte','Routines','Mise en pratique','Évolution du suivi','Visios'],
@@ -5914,8 +5848,8 @@ function akOfferCardDifferences(pole,name){
 // Le back-office est réservé au coach et ne constitue pas un accès client.
 function akOfferPlatforms(pole,name){
  const mental=pole==='Mental';
- const premium=pole==='Performance'&&name==='P3';
- const advanced=(pole==='Performance'&&name==='P2')||(pole==='Forme & Santé'&&name==='Renforcé');
+ const premium=pole==='Performance'&&name==='P2';
+ const advanced=(pole==='Performance'&&name==='P1')||(pole==='Forme & Santé'&&name==='Renforcé');
  const online=mental
   ?['Ton espace client AK PRIME','Retrouve tes bilans, séances mentales, routines, rendez-vous et progression.']
   :['Ton espace client AK PRIME','Retrouve tes bilans, tes rendez-vous, ton Passeport, tes tests et tes courbes de progression.'];
@@ -6001,52 +5935,22 @@ function akOfferComparisonData(pole){
  const yes=(title,detail='')=>({type:'yes',title,detail});
  const no=()=>({type:'no',title:'Non inclus'});
  if(pole==='Performance')return {
-  labels:['P1 Essentiel','P2 Avancé','P3 Premium'],
-  names:['P1','P2','P3'],
-  rows:[
-   ['Questionnaire initial',
-    yes('Inclus','Profil, sport et contraintes'),
-    yes('Inclus','Profil et besoins du suivi'),
-    yes('Inclus','+ sommeil et nutrition')],
-   ['Programme / séances',
-    yes('Optitrainer','Individualisé'),
-    yes('Optitrainer','Individualisé'),
-    yes('Optitrainer','Individualisé')],
-   ['Charge & ajustements',
-    yes('sRPE','Charge adaptée si surcharge ou alerte'),
-    yes('sRPE + Hooper','Ajustement chaque semaine'),
-    yes('sRPE + état de forme','Ajustement sous 48 h si besoin')],
-   ['Bien-être / sommeil / cycle',
-    no(),
-    yes('Hooper hebdomadaire','Sommeil perçu · cycle si pertinent'),
-    yes('Hooper + agenda sommeil','Durée, qualité · cycle si pertinent')],
-   ['Analyses vidéo',
-    yes('Jusqu’à 2 / mois','WhatsApp'),
-    yes('1 / semaine','WhatsApp'),
-    yes('Selon les besoins','WhatsApp · sans quota fixe')],
-   ['Échauffement',
-    yes('Individualisé','Adapté au sport et à la séance'),
-    yes('Individualisé','Adapté au sport et à la séance'),
-    yes('Individualisé','Adapté au sport et à la séance')],
-   ['Récupération',
-    yes('Allègement si nécessaire','Selon sRPE, surcharge ou fatigue'),
-    yes('Gestion hebdomadaire','Allègement anticipé selon sRPE + Hooper'),
-    yes('Suivi rapproché + séances dédiées','Sommeil et état de forme · sous 48 h si besoin')],
-   ['Nutrition',
-    no(),
-    no(),
-    yes('Budget kcal + macros','AK PRIME · sans menus')],
-   ['Visios',
-    yes('1 × 30 min / mois'),
-    yes('2 × 30 min / mois'),
-    yes('Jusqu’à 1 × 30 min / semaine')],
-   ['Tests & retests',
-    yes('Retest à 6 semaines','Tests réalisables à distance'),
-    yes('Retest à 6 semaines','Tests réalisables à distance'),
-    yes('Retest à 6 semaines','+ selon les besoins')],
-   ['Espace client AK PRIME',
-    yes('Passeport & progression','Cycles, tests et courbes'),
-    yes('Passeport & progression','Cycles, tests et courbes'),
+   labels:['P1 Classique','P2 Premium'],
+   names:['P1','P2'],
+   rows:[
+    ['Programme / séances',yes('Optitrainer','Individualisé'),yes('Optitrainer','Individualisé')],
+    ['Tests et progression',yes('Retest à 6 semaines'),yes('Retest à 6 semaines')],
+    ['Analyses vidéo',yes('Illimitées','WhatsApp'),yes('Illimitées','WhatsApp')],
+    ['Charge et entraînements',yes('Adaptation hebdomadaire'),yes('Adaptation sous 48 h si besoin')],
+    ['Hooper',yes('Suivi hebdomadaire'),yes('Suivi quotidien de la disponibilité physique')],
+    ['Cycle menstruel',yes('Si pertinent'),yes('Si pertinent')],
+    ['Bilan individuel',yes('Hebdomadaire'),yes('Hebdomadaire')],
+    ['Visios de 30 min',yes('Toutes les deux semaines'),yes('Chaque semaine')],
+    ['Sommeil',no(),yes('Agenda détaillé')],
+    ['Nutrition',no(),yes('Budget kcal + macros')],
+    ['Récupération',yes('Gestion hebdomadaire'),yes('Séances dédiées si besoin')],
+    ['Échanges',yes('Standard'),yes('Prioritaires')]
+   ]
     yes('Passeport + suivi complet','Sommeil et budget macros')]
   ]
  };
@@ -6156,7 +6060,7 @@ function akOfferSingleComparison(pole,name){
     '<strong>'+esc(data.labels[i])+(i===active?' <span>CONSULTÉE</span>':'')+'</strong>'+
     akMatrixCell(v)+'</div>').join('')+'</section>').join('');
  return akOfferSection('01 / COMPARATIF COMPLET',
-  pole==='Performance'?'Tout ce qui est inclus dans P1, P2 et P3':
+  pole==='Performance'?'Tout ce qui est inclus dans P1 et P2':
     pole==='Forme & Santé'?'Toutes les prestations : Standard ou Renforcé':
       'Toutes les prestations de préparation mentale',
   '✓ Inclus · × Non inclus · Les fréquences et limites utiles sont précisées dans chaque case.',
@@ -6172,20 +6076,8 @@ function performanceOfferLanding(name,price){
  const tier=String(name||'').toUpperCase();
  const rows={
   P1:{
-   promise:'Une préparation physique structurée avec planification, suivi de charge, analyse vidéo et retest à 6 semaines.',
-   kpis:[['Charge','sRPE, allègement si nécessaire'],['Vidéo','Jusqu’à 2 analyses / mois'],['Visio','1 × 30 min / mois'],['Retest','À 6 semaines']],
-   week:[
-    ['01','Tu t’entraînes','Tu suis le programme et renseignes les séances / sRPE.'],
-    ['02','Tu signales','Tu remontes une douleur, gêne, difficulté ou retour négatif si besoin.'],
-    ['03','J’analyse','Je vérifie la charge, les retours et les vidéos prévues.'],
-    ['04','J’ajuste si nécessaire','Je réduis ou réorganise la charge si les sRPE ou tes retours montrent une surcharge, une fatigue inhabituelle ou une gêne.']
-   ],
-   example:'Tu envoies une vidéo de squat puis une vidéo de sprint dans le mois. Je te fais un retour technique. Tant que ton état de forme est normal et que le plan fonctionne, la programmation suit son cours. À 6 semaines, le retest permet d’objectiver l’évolution.',
-   difference:'P1 convient si tu veux une vraie préparation individualisée mais que tu n’as pas besoin d’un pilotage permanent de ton état de forme.'
-  },
-  P2:{
    promise:'Un pilotage hebdomadaire où la charge, le questionnaire Hooper et le contexte sportif servent à construire la semaine suivante.',
-   kpis:[['Charge','Ajustement hebdo selon sRPE + Hooper'],['Forme','Questionnaire Hooper hebdomadaire'],['Vidéo','1 analyse / semaine'],['Visios','2 × 30 min / mois']],
+   kpis:[['Charge','Ajustement hebdo selon sRPE + Hooper'],['Forme','Questionnaire Hooper hebdomadaire'],['Vidéo','Sans quota'],['Visios','30 min toutes les 2 semaines']],
    week:[
     ['01','Tu renseignes','Séances, sRPE et questionnaire Hooper : fatigue, stress, sommeil perçu, douleurs musculaires.'],
     ['02','Je croise les données','Charge + Hooper + entraînements / matchs + contraintes à venir.'],
@@ -6193,19 +6085,19 @@ function performanceOfferLanding(name,price){
     ['04','Tu repars avec un cadre','Échauffement individualisé et semaine ajustée ; récupération gérée par allègement si nécessaire.']
    ],
    example:'Tu sors d’un match très chargé : sRPE élevé, fatigue et courbatures remontent dans Hooper. Au bilan, la semaine suivante est allégée ou réorganisée et ton échauffement est ajusté. Chez les femmes, les informations choisies autour du cycle menstruel servent aussi à contextualiser les symptômes et la charge.',
-   difference:'P2 n’attend plus qu’un problème apparaisse : tes données de charge et de bien-être sont analysées chaque semaine pour ajuster la programmation.'
+   difference:'P1 n’attend plus qu’un problème apparaisse : tes données de charge et de bien-être sont analysées chaque semaine pour ajuster la programmation.'
   },
-  P3:{
+  P2:{
    promise:'Charge d’entraînement ajustée sous 48 h si la fatigue, le sommeil ou le contexte de compétition le nécessitent, avec agenda de sommeil et récupération dédiée si besoin.',
-   kpis:[['Charge','Ajustement sous 48 h si nécessaire'],['Sommeil','Agenda détaillé'],['Nutrition','Budget kcal et macros'],['Visios','Jusqu’à 1 × 30 min / semaine']],
+   kpis:[['Charge','Ajustement sous 48 h si nécessaire'],['Sommeil','Agenda détaillé'],['Nutrition','Budget kcal et macros'],['Visios','1 × 30 min / semaine']],
    week:[
     ['01','Tu renseignes','Charge, état de forme, sommeil et contexte réel de la semaine.'],
-    ['02','Je surveille les signaux utiles','Fatigue, sommeil, compétition, déplacements et récupération sont lus de façon rapprochée.'],
+    ['02','Je surveille les signaux utiles','Fatigue, sommeil, compétition, déplacements et récupération sont lus chaque jour.'],
     ['03','J’interviens plus vite','Si l’état de forme le justifie, la programmation est ajustée sous 48 h.'],
     ['04','Je complète si besoin','Une séance de récupération dédiée peut être ajoutée, avec analyse vidéo selon les besoins.']
    ],
    example:'Après un déplacement, tu cumules deux nuits courtes et une fatigue inhabituelle. Les données montrent qu’il vaut mieux modifier la charge : le microcycle est ajusté sous 48 h et une séance de récupération dédiée peut être ajoutée. Le budget calorique/macros complète le suivi.',
-   difference:'P3 ajoute surtout de la réactivité et des dimensions de suivi supplémentaires : sommeil complet, macros et récupération dédiée.'
+   difference:'P2 ajoute surtout de la réactivité et des dimensions de suivi supplémentaires : sommeil complet, macros et récupération dédiée.'
   }
  };
  const d=rows[tier];if(!d)return '';
