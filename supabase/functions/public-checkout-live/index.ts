@@ -43,9 +43,12 @@ Deno.serve(async req=>{
  try{
   const stripe=new Stripe(key);
   const lookup="akp_"+offer+"_"+months+"_"+mode;
-  const prices=await stripe.prices.list({lookup_keys:[lookup],active:true,limit:1});
-  const price=prices.data[0];
-  if(!price||price.livemode!==true||price.lookup_key!==lookup||price.currency!=="eur"||price.unit_amount!==amount||Boolean(price.recurring)!==(mode==="monthly"))return respond({error:"Tarif Stripe incohérent, commande bloquée"},503,cors);
+  const lookupKeys=offer==="performance_p2" ? [lookup,"akp_performance_p2_v2_"+months+"_"+mode] : [lookup];
+  const prices=await stripe.prices.list({lookup_keys:lookupKeys,active:true,limit:lookupKeys.length});
+  const price=prices.data.find(candidate=>candidate.livemode===true&&lookupKeys.includes(candidate.lookup_key||"")&&
+    candidate.currency==="eur"&&candidate.unit_amount===amount&&
+    (mode==="monthly" ? candidate.recurring?.interval==="month"&&candidate.recurring.interval_count===1 : !candidate.recurring));
+  if(!price)return respond({error:"Tarif Stripe incohérent, commande bloquée"},503,cors);
   // Chaque nouvelle facture doit conserver les coordonnées légales du vendeur.
   const billing=await admin.from("billing_settings")
     .select("legal_name,legal_address,siren,siret,vat_exempt,vat_mention")

@@ -26,6 +26,7 @@ function options(selected='performance_p1'){
  return OFFERS.map(([key,label])=>'<option value="'+key+'" '+(key===selected?'selected':'')+'>'+esc(label)+'</option>').join('');
 }
 function testOfferCode(c){
+ if(c.current_pole==='Performance')return ['P2','P3'].includes(c.current_offer)?'performance_p2':'performance_p1';
  const matched=OFFERS.find(([_,label])=>{
   const parts=label.split(' — ');
   return (parts[0]==='Préparation mentale'?'Mental':parts[0])===c.current_pole&&parts[1]===c.current_offer;

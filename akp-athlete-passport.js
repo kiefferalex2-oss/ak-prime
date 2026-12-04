@@ -82,9 +82,9 @@
  function rights(m){
   const pole=String(m.pole||'').toLowerCase(),offer=String(m.offer||'').toLowerCase();
   const physical=pole.includes('performance')||pole.includes('forme');
-  const advanced=(pole.includes('performance')&&['p2','p3'].includes(offer))||(pole.includes('forme')&&offer==='renforcé');
-  const nutrition=(pole.includes('performance')&&offer==='p3')||(pole.includes('forme')&&offer==='renforcé');
-  return {physical,load:physical,hooper:advanced,weight:physical,nutrition,sleep:pole.includes('performance')&&offer==='p3',mental:pole.includes('mental')};
+  const advanced=(pole.includes('performance')&&['p1','p2','p3'].includes(offer))||(pole.includes('forme')&&offer==='renforcé');
+  const nutrition=(pole.includes('performance')&&['p2','p3'].includes(offer))||(pole.includes('forme')&&offer==='renforcé');
+  return {physical,load:physical,hooper:advanced,weight:physical,nutrition,sleep:pole.includes('performance')&&['p2','p3'].includes(offer),mental:pole.includes('mental')};
  }
  function groups(m){
   const r=rights(m);

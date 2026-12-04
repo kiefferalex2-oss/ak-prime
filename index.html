@@ -4667,7 +4667,9 @@ function renderBookingPanel(s){
  const history=all.filter(a=>['completed','cancelled','cancelled_late','no_show'].includes(a.status)||new Date(a.starts_at)<new Date()).sort((a,b)=>new Date(b.starts_at)-new Date(a.starts_at)).slice(0,10);
  const slots=(s.availableSlots||[]).filter(sl=>Date.parse(sl.starts_at)>=Date.now()+24*60*60*1000).slice();
  const policy=s.bookingPolicy||{};
- const quotaText=policy.quota_period==='week'
+ const quotaText=policy.quota_period==='fortnight'
+   ? '1 visio toutes les deux semaines'
+   : policy.quota_period==='week'
    ? (policy.quota_count||1)+' visio'+((policy.quota_count||1)>1?'s':'')+' par semaine'
    : (policy.quota_count||1)+' visio'+((policy.quota_count||1)>1?'s':'')+' par mois';
  const today=new Date();today.setHours(0,0,0,0);
@@ -5431,7 +5433,7 @@ function publicOfferDetailData(pole,name){
 function akOfferDemoConfiguration(pole,name){
  const key=(String(pole||'')+'|'+String(name||'')).toLowerCase();
  const specs={
-  'performance|p1':{label:'Performance · Classique P1',first:'Thomas',last:'Martin',sport:'Handball',level:'N2',specialty:'Arrière',quota:2,period:'month',minutes:30,video:'Analyses illimitées',goal:'Charge, Hooper et explosivité',sleep:false,macros:false,mental:false},
+  'performance|p1':{label:'Performance · Classique P1',first:'Thomas',last:'Martin',sport:'Handball',level:'N2',specialty:'Arrière',quota:1,period:'fortnight',minutes:30,video:'Analyses illimitées',goal:'Charge, Hooper et explosivité',sleep:false,macros:false,mental:false},
   'performance|p2':{label:'Performance · Premium P2',first:'Thomas',last:'Martin',sport:'Handball',level:'N2',specialty:'Arrière',quota:1,period:'week',minutes:30,video:'Analyses illimitées',goal:'Puissance, sommeil et récupération',sleep:true,macros:true,mental:false},
   'forme & santé|standard':{label:'Forme & Santé · Standard',first:'Camille',last:'Laurent',sport:'Musculation et fitness',level:'Loisir',specialty:'Remise en forme',quota:1,period:'month',minutes:30,video:'1 vidéo / mois',goal:'Reprendre durablement',sleep:false,macros:false,mental:false},
   'forme & santé|renforcé':{label:'Forme & Santé · Renforcé',first:'Camille',last:'Laurent',sport:'Musculation et fitness',level:'Loisir',specialty:'Condition physique',quota:2,period:'month',minutes:30,video:'1 vidéo / semaine',goal:'Progression et habitudes durables',sleep:false,macros:true,mental:false},
@@ -5951,8 +5953,6 @@ function akOfferComparisonData(pole){
     ['Récupération',yes('Gestion hebdomadaire'),yes('Séances dédiées si besoin')],
     ['Échanges',yes('Standard'),yes('Prioritaires')]
    ]
-    yes('Passeport + suivi complet','Sommeil et budget macros')]
-  ]
  };
  if(pole==='Forme & Santé')return {
   labels:['Standard','Renforcé'],
@@ -6951,6 +6951,6 @@ clientNotifications=function(s){const n=oldNotif(s);if(!mental(s?.client))return
 initAuth();
 </script>
   <script src="./akp-public-test-flow.js?v=akp-confirmation-20261030-v4"></script>
-  <script src="./contract-archive-secure.js?v=akprime-test-offer-20261201-v1"></script>
+  <script src="./contract-archive-secure.js?v=20261204-performance-v2"></script>
 </body>
 </html>

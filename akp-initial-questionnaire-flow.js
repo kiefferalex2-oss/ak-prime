@@ -7,9 +7,9 @@
 'use strict';
 const KEY='AKP_INITIAL_QUESTIONNAIRE_READY';
 const labels={
- performance_p1:'Performance · Essentiel P1',
- performance_p2:'Performance · Avancé P2',
- performance_p3:'Performance · Premium P3',
+ performance_p1:'Performance · Classique P1',
+ performance_p2:'Performance · Premium P2',
+ performance_p3:'Performance · Premium P2',
  forme_standard:'Forme & Santé · Standard',
  forme_renforce:'Forme & Santé · Renforcé',
  mental_particulier:'Préparation mentale · Particulier',
@@ -17,16 +17,17 @@ const labels={
 };
 const q=(key,label,type='textarea',required=false,group='Complément de formule',opts={})=>
  ({key,label,type,required,group,...opts});
-const EXTRA={
- performance_p1:[
+const performanceCommon=()=>[
   q('p1_sessions','Combien de séances physiques hebdomadaires souhaites-tu planifier ?','select',true,'Organisation',{options:['1','2','3','4','5','6 ou plus']}),
-  q('p1_video_priority','Quel mouvement aimerais-tu faire analyser en vidéo en priorité ?','textarea',false,'Organisation')],
- performance_p2:[
+  q('p1_video_priority','Quel mouvement aimerais-tu faire analyser en vidéo en priorité ?','textarea',false,'Organisation'),
   q('p2_energy','Comment évoluent habituellement ton énergie et ta fatigue au fil de la semaine ?','textarea',true,'Récupération & bien-être'),
   q('p2_stress','Quelles situations sportives ou personnelles influencent le plus ta récupération ?','textarea',false,'Récupération & bien-être'),
   q('p2_warmup','As-tu des besoins particuliers concernant l’échauffement ?','textarea',false,'Organisation'),
-  q('p2_cycle','Si tu souhaites en parler, ton cycle menstruel influence-t-il tes sensations ou ton entraînement ?','textarea',false,'Récupération & bien-être')],
- performance_p3:[
+  q('p2_cycle','Si tu souhaites en parler, ton cycle menstruel influence-t-il tes sensations ou ton entraînement ?','textarea',false,'Récupération & bien-être')];
+const EXTRA={
+ performance_p1:performanceCommon(),
+ performance_p2:[
+  ...performanceCommon(),
   q('p3_sleep_hours','Combien d’heures dors-tu habituellement par nuit ?','number',true,'Sommeil'),
   q('p3_sleep_quality','Comment évalues-tu généralement la qualité de ton sommeil ?','select',true,'Sommeil',{options:['Très mauvaise','Mauvaise','Moyenne','Bonne','Très bonne']}),
   q('p3_sleep_obstacles','Qu’est-ce qui perturbe ton sommeil ou ton réveil ?','textarea',false,'Sommeil'),
@@ -55,6 +56,7 @@ const EXTRA={
   q('mental_sport_routine','As-tu déjà une routine de performance ou de retour au calme ?','textarea',false,'Préparation mentale'),
   q('mental_sport_calendar','Quelles sont tes principales échéances sportives à venir ?','textarea',false,'Objectifs')]
 };
+EXTRA.performance_p3=EXTRA.performance_p2;
 // Question commune aux sept formules : la demande du client ne modifie pas
 // automatiquement la date contractuelle, qui doit être confirmée par le coach.
 const START_QUESTION=q('preferred_start_date',

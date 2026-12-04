@@ -6,7 +6,7 @@
  const OWNER=()=>authProfile?.role==='owner';
  const labels={active:'Actif',inactive:'Inactif',onboarding:'Onboarding',paused:'Pause',prospect:'Prospect'};
  const catalog={
-  'Performance':['P1','P2','P3'],
+  'Performance':['P1','P2'],
   'Forme & Santé':['Standard','Renforcé'],
   'Mental':['Particulier','Sportif']
  };
@@ -145,7 +145,7 @@
     '<div class="field" style="margin-top:12px"><label>Nouvelle formule</label>'+
     '<select class="select" id="akNewOffer">'+choices.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select></div>'+
     '<div class="field"><label>Motif et référence de l’accord du client</label>'+
-    '<textarea class="textarea" id="akOfferReason" maxlength="1000" rows="3" placeholder="Ex. Accord écrit reçu par e-mail le… pour passage de P2 à P3"></textarea></div>'+
+    '<textarea class="textarea" id="akOfferReason" maxlength="1000" rows="3" placeholder="Ex. Accord écrit reçu par e-mail le… pour passage de P1 à P2"></textarea></div>'+
     '<label class="field" style="display:flex;gap:9px;align-items:flex-start">'+
     '<input type="checkbox" id="akOfferAgreed"><span>Je confirme que le client a donné son accord sur la nouvelle formule et que la régularisation contractuelle/financière sera traitée séparément si nécessaire.</span></label>'+
     '<div class="muted tiny">Pour un changement de pôle, établir un nouveau parcours adapté plutôt que modifier le pôle en silence.</div>',
