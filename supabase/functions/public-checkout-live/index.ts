@@ -4,7 +4,8 @@ const url=Deno.env.get("SUPABASE_URL")||"";
 const service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
 const key=Deno.env.get("STRIPE_LIVE_SECRET_KEY")||"";
 const enabled=(key.startsWith("sk_live_")||key.startsWith("rk_live_"))&&(Deno.env.get("STRIPE_LIVE_WEBHOOK_SECRET")||"").startsWith("whsec_");
-const allowed=new Set(["https://akprime.fr","https://www.akprime.fr"]);
+const partnerFallbackOrigin="https://ak-prime-inscription-partenaire.pale-dune-0242.chatgpt.site";
+const allowed=new Set(["https://akprime.fr","https://www.akprime.fr",partnerFallbackOrigin]);
 const respond=(data:unknown,status=200,origin="https://akprime.fr")=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store","Access-Control-Allow-Origin":origin,"Vary":"Origin","Access-Control-Allow-Headers":"authorization,apikey,content-type","Access-Control-Allow-Methods":"POST,OPTIONS"}});
 const id=(a:unknown)=>typeof a==="string"?a:a&&typeof a==="object"&&"id"in a?String((a as {id:string}).id):null;
 const partnerHash="83a77c1acfc1a3c9678b2102c8097fa4c7f8fa07e83089fe97275027583016aa";
@@ -37,6 +38,7 @@ Deno.serve(async req=>{
  let x:any;
  try{x=await req.json();if(!x||typeof x!=="object"||Array.isArray(x))throw Error();}catch{return respond({error:"Invalid payload"},400,cors)}
  const partner=typeof x.partnerToken==="string"&&x.partnerToken.length>0;
+ if(origin===partnerFallbackOrigin&&!partner)return respond({error:"Lien partenaire requis."},403,cors);
  if(partner&&(!/^[a-f0-9]{64}$/.test(x.partnerToken)||await hash(x.partnerToken)!==partnerHash))
   return respond({error:"Ce lien partenaire est invalide."},403,cors);
  if(partner&&x.partnerPaymentPlan!=="upfront_v2")
@@ -120,12 +122,13 @@ Deno.serve(async req=>{
   const orderId=inserted.data.id;
   const customer=await stripe.customers.create({email,name,preferred_locales:["fr"],invoice_settings:{footer:legalFooter,custom_fields:legalFields},metadata:{akprime_live_order_id:orderId}},{idempotencyKey:"akp-live-customer-"+orderId});
   if(!customer.livemode)throw Error("Wrong Stripe environment");
+  const partnerReturn=origin===partnerFallbackOrigin?partnerFallbackOrigin+"/":"https://akprime.fr/partenaire/";
   const session=await stripe.checkout.sessions.create({
    mode:mode==="monthly"?"subscription":"payment",customer:customer.id,
    ...(partner?{payment_method_collection:"always" as const,custom_text:{submit:{message:"Les 80 € réglés aujourd’hui couvrent la première mensualité. Le deuxième prélèvement est prévu le "+secondPaymentDay+"."}}}:{}),
    client_reference_id:orderId,billing_address_collection:"required",customer_update:{address:"auto",name:"auto"},locale:"fr",
-   success_url:partner?"https://akprime.fr/partenaire/?inscription=confirmee":"https://akprime.fr/?akp_live_return=success&session_id={CHECKOUT_SESSION_ID}",
-   cancel_url:partner?"https://akprime.fr/partenaire/":"https://akprime.fr/?akp_live_return=cancel",
+   success_url:partner?partnerReturn+"?inscription=confirmee":"https://akprime.fr/?akp_live_return=success&session_id={CHECKOUT_SESSION_ID}",
+   cancel_url:partner?partnerReturn:"https://akprime.fr/?akp_live_return=cancel",
    line_items:partner?[
     {quantity:1,price_data:{product:id(price.product)!,currency:"eur",unit_amount:amount,recurring:{interval:"month"}}},
     {quantity:1,price_data:{product:id(price.product)!,currency:"eur",unit_amount:amount}},
