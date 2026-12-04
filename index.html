@@ -5458,8 +5458,8 @@ function akOfferDemoConfiguration(pole,name){
   'performance|p2':{label:'Performance · Premium P2',first:'Thomas',last:'Martin',sport:'Handball',level:'N2',specialty:'Arrière',quota:1,period:'week',minutes:30,video:'Analyses illimitées',goal:'Puissance, sommeil et récupération',sleep:true,macros:true,mental:false},
   'forme & santé|standard':{label:'Forme & Santé · Standard',first:'Camille',last:'Laurent',sport:'Musculation et fitness',level:'Loisir',specialty:'Remise en forme',quota:1,period:'month',minutes:30,video:'1 vidéo / mois',goal:'Reprendre durablement',sleep:false,macros:false,mental:false},
   'forme & santé|renforcé':{label:'Forme & Santé · Renforcé',first:'Camille',last:'Laurent',sport:'Musculation et fitness',level:'Loisir',specialty:'Condition physique',quota:2,period:'month',minutes:30,video:'1 vidéo / semaine',goal:'Progression et habitudes durables',sleep:false,macros:true,mental:false},
-  'mental|particulier':{label:'Préparation mentale · Particulier(e)',first:'Léa',last:'Moreau',sport:'',level:'Accompagnement individuel',specialty:'Confiance et émotions',quota:1,period:'month',minutes:45,video:'Exercices et routines',goal:'Stress et confiance en soi',sleep:false,macros:false,mental:true},
-  'mental|sportif':{label:'Préparation mentale · Sportif(ve)',first:'Noah',last:'Bernard',sport:'Basketball',level:'National',specialty:'Meneur',quota:1,period:'month',minutes:45,video:'Routines de compétition',goal:'Routines avant, pendant et après-match',sleep:false,macros:false,mental:true}
+  'mental|particulier':{label:'Préparation mentale · Particulier(e)',first:'Léa',last:'Moreau',sport:'',level:'Accompagnement individuel',specialty:'Confiance et émotions',quota:1,period:'week',minutes:45,video:'Exercices et routines',goal:'Stress et confiance en soi',sleep:false,macros:false,mental:true},
+  'mental|sportif':{label:'Préparation mentale · Sportif(ve)',first:'Noah',last:'Bernard',sport:'Basketball',level:'National',specialty:'Meneur',quota:1,period:'week',minutes:45,video:'Routines de compétition',goal:'Routines avant, pendant et après-match',sleep:false,macros:false,mental:true}
  };
  return specs[key]||null;
 }
@@ -5508,7 +5508,13 @@ function akOfferDemoState(pole,name){
  const appointments=pastSessions.map((n,i)=>demoAppointment(n,'completed',i));
  appointments.push(demoAppointment(6,'scheduled',6));
  const slotDays=cfg.period==='fortnight'?[20]:cfg.period==='month'&&cfg.quota===1?[]:[3,5,8,10,12,16,18];
- const availableSlots=slotDays.flatMap(n=>
+ const weekOf=offset=>{
+  const day=new Date(akOfferDemoDay(offset)+'T12:00:00Z');
+  day.setUTCDate(day.getUTCDate()-(day.getUTCDay()+6)%7);
+  return day.toISOString().slice(0,10);
+ };
+ const eligibleDays=cfg.period==='week'?slotDays.filter(offset=>weekOf(offset)!==weekOf(6)):slotDays;
+ const availableSlots=eligibleDays.flatMap(n=>
   [0,1].map((part)=>({
    starts_at:akOfferDemoDay(n)+'T'+(part?'17:30':'16:30')+':00Z',
    ends_at:akOfferDemoDay(n)+'T'+(part?'18:':'17:')+(cfg.minutes===45?'15':'00')+':00Z'
