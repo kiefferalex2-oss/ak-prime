@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Performance P1 partenaire | AK PRIME</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#eaf1f8;background:#101d2d;font:16px/1.5 system-ui,sans-serif}
+main{max-width:680px;margin:auto;padding:32px 20px 52px}img{width:160px;height:auto}
+h1{font-size:clamp(28px,6vw,42px);line-height:1.12;margin:24px 0 8px}a{color:#f3cf86}
+form{background:#172a40;border:1px solid #334964;border-radius:16px;padding:20px;margin-top:24px}
+fieldset{border:0;padding:0;margin:0 0 18px}legend,label{font-weight:650}
+.choices{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0}
+.choices label{padding:9px 13px;border:1px solid #546a83;border-radius:8px}
+.field{display:block;margin:14px 0}.field input{display:block;width:100%;margin-top:5px;padding:10px;border:1px solid #546a83;border-radius:7px;background:#0e1c2d;color:white;font:inherit;color-scheme:dark}
+.check{display:grid;grid-template-columns:20px 1fr;gap:8px;margin:12px 0;font-weight:400}
+.check input{align-self:start;margin-top:5px}
+button{background:#f3cf86;color:#14263a;font:inherit;font-weight:750;border:0;border-radius:8px;padding:12px 16px;cursor:pointer}
+button:disabled{opacity:.6;cursor:default}#status{min-height:1.5em;color:#ffda99}#summary{font-weight:650}
+</style>
+</head>
+<body>
+<main>
+<a href="/" aria-label="Accueil AK PRIME"><img src="/assets/ak-prime-wordmark-white-gold.svg" alt="AK PRIME"></a>
+<h1>Performance P1 Classique</h1>
+<p id="intro">Offre partenaire</p>
+<p id="status" role="status" aria-live="polite">Vérification du lien…</p>
+<form id="signup" hidden>
+  <fieldset>
+    <legend>Durée de l’abonnement</legend>
+    <div class="choices" id="durations"></div>
+  </fieldset>
+  <label class="field">Date de démarrage et du premier prélèvement
+    <input name="startDate" type="date" required>
+  </label>
+  <p id="summary"></p>
+  <label class="field">Nom et prénom<input name="fullName" autocomplete="name" minlength="3" maxlength="160" required></label>
+  <label class="field">E-mail pour ton espace client<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+  <label class="check"><input name="terms" type="checkbox" required><span>Je suis majeur(e) ou représentant légal du sportif mineur accompagné. J’accepte les <a href="/?legal=cgv" target="_blank" rel="noopener">CGV</a>, l’engagement choisi et le prélèvement mensuel. J’ai pris connaissance de la <a href="/?legal=privacy" target="_blank" rel="noopener">politique de confidentialité</a> et du <a href="/?legal=withdrawal" target="_blank" rel="noopener">droit de rétractation</a>.</span></label>
+  <label class="check"><input name="health" type="checkbox" required><span>J’accepte explicitement que les données de santé que je choisis de communiquer servent à individualiser mon accompagnement.</span></label>
+  <label class="check" id="early"><input name="earlyStart" type="checkbox"><span>Je demande expressément un démarrage avant la fin du délai de rétractation. Si je me rétracte après le début du service, la part déjà exécutée pourra être due selon les CGV.</span></label>
+  <button type="submit">Enregistrer mon abonnement sur Stripe</button>
+</form>
+</main>
+<script>
+const form=document.getElementById('signup'),status=document.getElementById('status');
+const storageKey='akp-partner-invitation';
+const fromLink=location.hash.slice(1);
+let token=fromLink||sessionStorage.getItem(storageKey)||'';
+if(fromLink)history.replaceState(null,'',location.pathname+location.search);
+const api='https://gptvgldboqarfklorjip.supabase.co/functions/v1/public-checkout-live';
+async function request(data){
+ const result=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable_wvFEmkJCeJxDw8HhTmipaw_z2J9a8sx'},body:JSON.stringify({...data,partnerToken:token})});
+ const body=await result.json();
+ if(!result.ok)throw Error(body.error||'Le paiement est temporairement indisponible.');
+ return body;
+}
+const money=cents=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(cents/100);
+const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const dayPlus=days=>new Date(Date.parse(today+'T12:00:00Z')+days*86400000).toISOString().slice(0,10);
+const start=form.elements.startDate,early=form.elements.earlyStart;
+const button=form.querySelector('button');
+function refresh(quote){
+ const months=Number(new FormData(form).get('duration'));
+ document.getElementById('summary').textContent=money(quote.monthlyCents)+' par mois pendant '+months+' mois, soit '+money(quote.monthlyCents*months)+' au total. Aucun débit aujourd’hui.';
+ const isEarly=start.value<dayPlus(14);
+ document.getElementById('early').hidden=!isEarly;
+ early.required=isEarly;
+ if(!isEarly)early.checked=false;
+}
+async function main(){
+ if(new URLSearchParams(location.search).get('inscription')==='confirmee'){
+  sessionStorage.removeItem(storageKey);
+  status.textContent='Stripe a terminé l’enregistrement de ton abonnement. Le premier prélèvement sera lancé à la date choisie. Après son paiement, tu recevras ton lien d’accès AK PRIME par e-mail.';
+  return;
+ }
+ if(!/^[a-f0-9]{64}$/.test(token)){
+  status.textContent='Ouvre le lien privé que ton coach t’a envoyé.';
+  return;
+ }
+ const quote=await request({action:'partner_quote'});
+ sessionStorage.setItem(storageKey,token);
+ document.getElementById('intro').textContent='Offre partenaire à '+money(quote.monthlyCents)+' par mois. Tu bénéficies de toutes les prestations de P1 Classique.';
+ const durationOptions=document.getElementById('durations');
+ for(const [index,months] of quote.durations.entries()){
+  const label=document.createElement('label');
+  const radio=document.createElement('input');
+  radio.type='radio';radio.name='duration';radio.value=months;radio.checked=index===0;
+  label.append(radio,' '+months+' mois');
+  durationOptions.append(label);
+ }
+ start.min=quote.firstDay>dayPlus(3)?quote.firstDay:dayPlus(3);
+ start.max=dayPlus(120);start.value=start.min;
+ form.addEventListener('change',()=>refresh(quote));
+ refresh(quote);
+ status.textContent='Renseigne ta carte maintenant. L’accompagnement et la facturation sont prévus à partir de la date choisie.';
+ form.hidden=false;
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  button.disabled=true;
+  status.textContent='Ouverture de Stripe…';
+  const fields=new FormData(form);
+  try{
+   const checkout=await request({offerCode:'performance_p1',duration:Number(fields.get('duration')),
+    paymentMode:'monthly',startDate:start.value,fullName:fields.get('fullName'),email:fields.get('email'),
+    acceptedTerms:fields.has('terms'),acceptedPrivacy:fields.has('terms'),healthConsent:fields.has('health'),
+    earlyStart:early.checked,cgvVersion:'akprime-cgv-2026-11-27-mineurs'});
+   if(typeof checkout.url!=='string'||new URL(checkout.url).origin!=='https://checkout.stripe.com')throw Error('Adresse Stripe indisponible.');
+   location.assign(checkout.url);
+  }catch(error){status.textContent=error.message;button.disabled=false;}
+ });
+}
+main().catch(error=>{status.textContent=error.message;});
+</script>
+</body>
+</html>

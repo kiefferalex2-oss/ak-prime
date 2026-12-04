@@ -7,6 +7,17 @@ const enabled=(key.startsWith("sk_live_")||key.startsWith("rk_live_"))&&(Deno.en
 const allowed=new Set(["https://akprime.fr","https://www.akprime.fr"]);
 const respond=(data:unknown,status=200,origin="https://akprime.fr")=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store","Access-Control-Allow-Origin":origin,"Vary":"Origin","Access-Control-Allow-Headers":"authorization,apikey,content-type","Access-Control-Allow-Methods":"POST,OPTIONS"}});
 const id=(a:unknown)=>typeof a==="string"?a:a&&typeof a==="object"&&"id"in a?String((a as {id:string}).id):null;
+const partnerHash="83a77c1acfc1a3c9678b2102c8097fa4c7f8fa07e83089fe97275027583016aa";
+const partnerFirstDay="2026-12-20";
+const partnerMonthlyCents=8000;
+const te=new TextEncoder();
+const hash=async(value:string)=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",te.encode(value)))).map(b=>b.toString(16).padStart(2,"0")).join("");
+function parisNoonEpoch(day:string){
+ const utcNoon=new Date(day+"T12:00:00Z");
+ if(!Number.isFinite(utcNoon.getTime())||utcNoon.toISOString().slice(0,10)!==day)return null;
+ const hh=Number(new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Paris",hour:"numeric",hourCycle:"h23"}).format(utcNoon));
+ return Math.floor(utcNoon.getTime()/1000)-(hh-12)*3600;
+}
 Deno.serve(async req=>{
  const origin=req.headers.get("origin")||"";
  const cors=allowed.has(origin)?origin:"https://akprime.fr";
@@ -15,20 +26,29 @@ Deno.serve(async req=>{
  if(!enabled||!url||!service)return respond({error:"Le paiement en production n'est pas encore ouvert."},503,cors);
  let x:any;
  try{x=await req.json();if(!x||typeof x!=="object"||Array.isArray(x))throw Error();}catch{return respond({error:"Invalid payload"},400,cors)}
+ const partner=typeof x.partnerToken==="string"&&x.partnerToken.length>0;
+ if(partner&&(!/^[a-f0-9]{64}$/.test(x.partnerToken)||await hash(x.partnerToken)!==partnerHash))
+  return respond({error:"Ce lien partenaire est invalide."},403,cors);
+ if(x.action==="partner_quote"){
+  if(!partner)return respond({error:"Ce lien partenaire est invalide."},403,cors);
+  return respond({monthlyCents:partnerMonthlyCents,firstDay:partnerFirstDay,durations:[3,6]},200,cors);
+ }
  const name=String(x.fullName||"").trim(),email=String(x.email||"").trim().toLowerCase(),offer=String(x.offerCode||""),months=Number(x.duration),mode=String(x.paymentMode||"");
  const start=typeof x.startDate==="string"?x.startDate:null;
  if(name.length<3||name.length>160||!/^\S+@\S+\.\S+$/.test(email)||email.length>254||!["monthly","upfront"].includes(mode)||![3,6].includes(months)||!/^((performance_p[123])|(forme_(standard|renforce))|(mental_(particulier|sportif)))$/.test(offer)||x.acceptedTerms!==true||x.acceptedPrivacy!==true||x.healthConsent!==true||!x.cgvVersion||String(x.cgvVersion).length>100)return respond({error:"Informations ou consentements incomplets"},400,cors);
  if(start&&!/^\d{4}-\d{2}-\d{2}$/.test(start))return respond({error:"Date invalide"},400,cors);
  const today=new Date().toISOString().slice(0,10);
  if(start){const delta=(Date.parse(start+"T12:00:00Z")-Date.parse(today+"T12:00:00Z"))/86400000;if(!Number.isFinite(delta)||delta<0||delta>120||(delta<14&&x.earlyStart!==true))return respond({error:"Date de début ou consentement de démarrage anticipé invalide"},400,cors)}
+ const trialEnd=partner&&start?parisNoonEpoch(start):null;
+ if(partner&&(offer!=="performance_p1"||mode!=="monthly"||!start||start<partnerFirstDay||
+    trialEnd===null||trialEnd*1000<Date.now()+49*3600000))
+  return respond({error:"Choisis un démarrage à partir du 20 décembre, avec au moins trois jours de préparation."},400,cors);
  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
  // Ne jamais encaisser avant validation de la RC Pro et de la médiation.
  const launch=await admin.from("akp_launch_control")
    .select("insurance_verified,mediation_verified").eq("singleton",true).maybeSingle();
  if(launch.error||!launch.data||launch.data.insurance_verified!==true||launch.data.mediation_verified!==true)
    return respond({error:"Les souscriptions seront ouvertes prochainement. Aucun paiement n'a été effectué."},503,cors);
- const te=new TextEncoder();
- const hash=async(value:string)=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",te.encode(value)))).map(b=>b.toString(16).padStart(2,"0")).join("");
  const ip=req.headers.get("cf-connecting-ip")||req.headers.get("x-forwarded-for")?.split(",")[0]||"unknown";
  const limit=await admin.rpc("reserve_stripe_live_checkout",{p_key_hash:await hash(ip+"|"+email)});
  if(limit.error){
@@ -39,14 +59,22 @@ Deno.serve(async req=>{
  const quote=await admin.rpc("quote_offer",{p_offer_code:offer,p_commitment_months:months,p_payment_mode:mode});
  const q=Array.isArray(quote.data)?quote.data[0]:quote.data;
  if(quote.error||!q||q.currency!=="eur"||q.monthly_equivalent_cents<=0||q.total_cents<=0)return respond({error:"Tarif indisponible"},503,cors);
- const amount=mode==="monthly"?q.monthly_equivalent_cents:q.total_cents;
+ const monthlyCents=partner?partnerMonthlyCents:q.monthly_equivalent_cents;
+ const totalCents=partner?partnerMonthlyCents*months:q.total_cents;
+ const amount=mode==="monthly"?monthlyCents:totalCents;
+ if(partner){
+  const existing=await admin.from("clients").select("id").eq("email",email).limit(1);
+  if(existing.error)return respond({error:"Impossible de vérifier ton accès AK PRIME."},503,cors);
+  if(existing.data?.length)return respond({error:"Cette adresse possède déjà un dossier AK PRIME. Contacte ton coach pour rattacher l’offre partenaire."},409,cors);
+ }
+
  try{
   const stripe=new Stripe(key);
-  const lookup="akp_"+offer+"_"+months+"_"+mode;
+  const lookup=partner?"akp_performance_p1_3_monthly":"akp_"+offer+"_"+months+"_"+mode;
   const lookupKeys=offer==="performance_p2" ? [lookup,"akp_performance_p2_v2_"+months+"_"+mode] : [lookup];
   const prices=await stripe.prices.list({lookup_keys:lookupKeys,active:true,limit:lookupKeys.length});
   const price=prices.data.find(candidate=>candidate.livemode===true&&lookupKeys.includes(candidate.lookup_key||"")&&
-    candidate.currency==="eur"&&candidate.unit_amount===amount&&
+    candidate.currency==="eur"&&candidate.unit_amount===(partner?9900:amount)&&
     (mode==="monthly" ? candidate.recurring?.interval==="month"&&candidate.recurring.interval_count===1 : !candidate.recurring));
   if(!price)return respond({error:"Tarif Stripe incohérent, commande bloquée"},503,cors);
   // Chaque nouvelle facture doit conserver les coordonnées légales du vendeur.
@@ -74,18 +102,20 @@ Deno.serve(async req=>{
     {name:"SIRET",value:String(b.siret).replace(/\s/g,"")}
   ];
   const stamp=new Date().toISOString();
-  const inserted=await admin.from("stripe_live_checkout_orders").insert({offer_code:offer,commitment_months:months,payment_mode:mode,full_name:name,email,monthly_cents:q.monthly_equivalent_cents,total_cents:q.total_cents,requested_start_date:start,early_start_at:x.earlyStart?stamp:null,accepted_terms_at:stamp,privacy_accepted_at:stamp,health_consent_at:stamp,cgv_version:String(x.cgvVersion),status:"pending"}).select("id").single();
+  const inserted=await admin.from("stripe_live_checkout_orders").insert({offer_code:offer,commitment_months:months,payment_mode:mode,full_name:name,email,monthly_cents:monthlyCents,total_cents:totalCents,requested_start_date:start,early_start_at:x.earlyStart?stamp:null,accepted_terms_at:stamp,privacy_accepted_at:stamp,health_consent_at:stamp,cgv_version:String(x.cgvVersion),status:"pending"}).select("id").single();
   if(inserted.error||!inserted.data)throw Error("Cannot save order");
   const orderId=inserted.data.id;
   const customer=await stripe.customers.create({email,name,preferred_locales:["fr"],invoice_settings:{footer:legalFooter,custom_fields:legalFields},metadata:{akprime_live_order_id:orderId}},{idempotencyKey:"akp-live-customer-"+orderId});
   if(!customer.livemode)throw Error("Wrong Stripe environment");
   const session=await stripe.checkout.sessions.create({
    mode:mode==="monthly"?"subscription":"payment",customer:customer.id,
+   ...(partner?{payment_method_collection:"always" as const}:{}),
    client_reference_id:orderId,billing_address_collection:"required",customer_update:{address:"auto",name:"auto"},locale:"fr",
-   success_url:"https://akprime.fr/?akp_live_return=success&session_id={CHECKOUT_SESSION_ID}",
-   cancel_url:"https://akprime.fr/?akp_live_return=cancel",
-   line_items:[{price:price.id,quantity:1}],metadata:{akprime_live_order_id:orderId,environment:"live"},
-   ...(mode==="monthly"?{subscription_data:{metadata:{akprime_live_order_id:orderId}}}:{invoice_creation:{enabled:true,invoice_data:{description:"AK PRIME — "+offer+" — "+months+" mois",footer:legalFooter,custom_fields:legalFields}}})
+   success_url:partner?"https://akprime.fr/partenaire/?inscription=confirmee":"https://akprime.fr/?akp_live_return=success&session_id={CHECKOUT_SESSION_ID}",
+   cancel_url:partner?"https://akprime.fr/partenaire/":"https://akprime.fr/?akp_live_return=cancel",
+   line_items:[partner?{quantity:1,price_data:{product:id(price.product)!,currency:"eur",unit_amount:amount,recurring:{interval:"month"}}}:{price:price.id,quantity:1}],
+   metadata:{akprime_live_order_id:orderId,environment:"live",...(partner?{akprime_partner:"p1_deferred"}:{})},
+   ...(mode==="monthly"?{subscription_data:{metadata:{akprime_live_order_id:orderId,...(partner?{akprime_partner:"p1_deferred"}:{})},...(trialEnd===null?{}:{trial_end:trialEnd,trial_settings:{end_behavior:{missing_payment_method:"cancel" as const}}})}}:{invoice_creation:{enabled:true,invoice_data:{description:"AK PRIME — "+offer+" — "+months+" mois",footer:legalFooter,custom_fields:legalFields}}})
   },{idempotencyKey:"akp-live-checkout-"+orderId});
   if(!session.id.startsWith("cs_live_")||!session.url)return respond({error:"Session Stripe invalide"},503,cors);
   await admin.from("stripe_live_checkout_orders").update({status:"checkout_created",stripe_session_id:session.id,stripe_customer_id:customer.id,updated_at:new Date().toISOString()}).eq("id",orderId);
