@@ -40,6 +40,7 @@ Deno.serve(async req=>{
   if(partnerSession||ev.type==="checkout.session.completed"||ev.type==="checkout.session.async_payment_succeeded"){
    const session=partnerSession||(object as Stripe.Checkout.Session);
    const deferred=session.metadata?.akprime_partner==="p1_deferred";
+   const firstMonthPaid=session.metadata?.akprime_partner==="p1_initial_paid";
    if(deferred&&!partnerInvoice)return reply(200,"Partner subscription: awaiting first paid invoice");
    if(!deferred&&session.payment_status!=="paid")return reply(200,"Waiting for payment");
    if(partnerInvoice&&!deferred)throw Error("Missing deferred checkout marker");
@@ -61,9 +62,9 @@ Deno.serve(async req=>{
    const paidAmount=partnerInvoice?partnerInvoice.amount_paid:session.amount_total;
    const paidCurrency=partnerInvoice?partnerInvoice.currency:session.currency;
    if(paidAmount!==expected||paidCurrency!=="eur"||session.mode!==(order.payment_mode==="monthly"?"subscription":"payment"))throw Error("Amount or currency mismatch");
-   if(partnerInvoice&&(order.offer_code!=="performance_p1"||order.payment_mode!=="monthly"||
+   if((partnerInvoice||firstMonthPaid)&&(order.offer_code!=="performance_p1"||order.payment_mode!=="monthly"||
      expected!==8000||order.total_cents!==expected*order.commitment_months||!order.requested_start_date||
-     ident(partnerInvoice.customer)!==order.stripe_customer_id))throw Error("Partner invoice mismatch");
+     (partnerInvoice&&ident(partnerInvoice.customer)!==order.stripe_customer_id)))throw Error("Partner invoice mismatch");
    if(ident(session.customer)!==order.stripe_customer_id)throw Error("Customer mismatch");
    let subscriptionId:string|null=null,cancelAt:number|null=null;
    if(order.payment_mode==="monthly"){
@@ -71,13 +72,17 @@ Deno.serve(async req=>{
      if(!subscriptionId)throw Error("Missing subscription");
      const sub=await stripe.subscriptions.retrieve(subscriptionId);
      if(sub.livemode!==true||!["active","trialing"].includes(sub.status))throw Error("Subscription not active");
-     const anchor=new Date((partnerInvoice?sub.trial_end||0:sub.billing_cycle_anchor)*1000),target=new Date(anchor);
+     const anchor=new Date((partnerInvoice||firstMonthPaid?sub.trial_end||0:sub.billing_cycle_anchor)*1000),target=new Date(anchor);
+     if(firstMonthPaid&&(!sub.trial_end||sub.metadata?.akprime_partner!=="p1_initial_paid"||
+       sub.items.data.length!==1||sub.items.data[0]?.price.unit_amount!==expected||
+       sub.items.data[0]?.price.currency!=="eur"||sub.items.data[0]?.price.recurring?.interval!=="month"))
+      throw Error("Partner subscription terms mismatch");
      if(partnerInvoice&&(!sub.trial_end||sub.trial_end>ev.created||
        new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Paris"}).format(anchor)!==order.requested_start_date||
        sub.items.data.length!==1||sub.items.data[0]?.price.unit_amount!==expected||
        sub.items.data[0]?.price.currency!=="eur"||sub.items.data[0]?.price.recurring?.interval!=="month"))
       throw Error("Partner subscription terms mismatch");
-     const d=anchor.getUTCDate();target.setUTCDate(1);target.setUTCMonth(target.getUTCMonth()+Number(order.commitment_months));
+     const d=anchor.getUTCDate();target.setUTCDate(1);target.setUTCMonth(target.getUTCMonth()+Number(order.commitment_months)-(firstMonthPaid?1:0));
      const last=new Date(Date.UTC(target.getUTCFullYear(),target.getUTCMonth()+1,0)).getUTCDate();target.setUTCDate(Math.min(d,last));
      cancelAt=Math.floor(target.getTime()/1000);
      await stripe.subscriptions.update(subscriptionId,{cancel_at:cancelAt,proration_behavior:"none"},{idempotencyKey:"akp-live-term-"+orderId});

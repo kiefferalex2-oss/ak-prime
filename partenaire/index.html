@@ -32,7 +32,7 @@ button:disabled{opacity:.6;cursor:default}#status{min-height:1.5em;color:#ffda99
     <legend>Durée de l’abonnement</legend>
     <div class="choices" id="durations"></div>
   </fieldset>
-  <label class="field">Date de démarrage et du premier prélèvement
+  <label class="field">Date de démarrage de l’accompagnement
     <input name="startDate" type="date" required>
   </label>
   <p id="summary"></p>
@@ -41,7 +41,7 @@ button:disabled{opacity:.6;cursor:default}#status{min-height:1.5em;color:#ffda99
   <label class="check"><input name="terms" type="checkbox" required><span>Je suis majeur(e) ou représentant légal du sportif mineur accompagné. J’accepte les <a href="/?legal=cgv" target="_blank" rel="noopener">CGV</a>, l’engagement choisi et le prélèvement mensuel. J’ai pris connaissance de la <a href="/?legal=privacy" target="_blank" rel="noopener">politique de confidentialité</a> et du <a href="/?legal=withdrawal" target="_blank" rel="noopener">droit de rétractation</a>.</span></label>
   <label class="check"><input name="health" type="checkbox" required><span>J’accepte explicitement que les données de santé que je choisis de communiquer servent à individualiser mon accompagnement.</span></label>
   <label class="check" id="early"><input name="earlyStart" type="checkbox"><span>Je demande expressément un démarrage avant la fin du délai de rétractation. Si je me rétracte après le début du service, la part déjà exécutée pourra être due selon les CGV.</span></label>
-  <button type="submit">Enregistrer mon abonnement sur Stripe</button>
+  <button type="submit">Payer la première mensualité sur Stripe</button>
 </form>
 </main>
 <script>
@@ -60,11 +60,20 @@ async function request(data){
 const money=cents=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(cents/100);
 const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const dayPlus=days=>new Date(Date.parse(today+'T12:00:00Z')+days*86400000).toISOString().slice(0,10);
+const nextMonth=value=>{
+ const date=new Date(value+'T12:00:00Z');
+ if(!Number.isFinite(date.getTime()))return '';
+ const original=date.getUTCDate();
+ date.setUTCDate(1);
+ date.setUTCMonth(date.getUTCMonth()+1);
+ date.setUTCDate(Math.min(original,new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate()));
+ return new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',day:'numeric',month:'long',year:'numeric'}).format(date);
+};
 const start=form.elements.startDate,early=form.elements.earlyStart;
 const button=form.querySelector('button');
 function refresh(quote){
  const months=Number(new FormData(form).get('duration'));
- document.getElementById('summary').textContent=money(quote.monthlyCents)+' par mois pendant '+months+' mois, soit '+money(quote.monthlyCents*months)+' au total. Aucun débit aujourd’hui.';
+ document.getElementById('summary').textContent=money(quote.monthlyCents)+' par mois pendant '+months+' mois, soit '+money(quote.monthlyCents*months)+' au total. '+money(quote.monthlyCents)+' à l’inscription. Deuxième prélèvement prévu le '+nextMonth(start.value)+'.';
  const isEarly=start.value<dayPlus(14);
  document.getElementById('early').hidden=!isEarly;
  early.required=isEarly;
@@ -73,7 +82,7 @@ function refresh(quote){
 async function main(){
  if(new URLSearchParams(location.search).get('inscription')==='confirmee'){
   sessionStorage.removeItem(storageKey);
-  status.textContent='Stripe a terminé l’enregistrement de ton abonnement. Le premier prélèvement sera lancé à la date choisie. Après son paiement, tu recevras ton lien d’accès AK PRIME par e-mail.';
+  status.textContent='Stripe a reçu ton inscription. Dès que ton premier paiement est confirmé, tu recevras ton lien d’accès AK PRIME par e-mail.';
   return;
  }
  if(!/^[a-f0-9]{64}$/.test(token)){
@@ -91,11 +100,11 @@ async function main(){
   label.append(radio,' '+months+' mois');
   durationOptions.append(label);
  }
- start.min=quote.firstDay>dayPlus(3)?quote.firstDay:dayPlus(3);
+ start.min=quote.firstDay>today?quote.firstDay:today;
  start.max=dayPlus(120);start.value=start.min;
  form.addEventListener('change',()=>refresh(quote));
  refresh(quote);
- status.textContent='Renseigne ta carte maintenant. L’accompagnement et la facturation sont prévus à partir de la date choisie.';
+ status.textContent='La première mensualité ouvre l’accès à ton espace client. Le suivi démarre à la date choisie.';
  form.hidden=false;
  form.addEventListener('submit',async event=>{
   event.preventDefault();
@@ -103,7 +112,7 @@ async function main(){
   status.textContent='Ouverture de Stripe…';
   const fields=new FormData(form);
   try{
-   const checkout=await request({offerCode:'performance_p1',duration:Number(fields.get('duration')),
+   const checkout=await request({offerCode:'performance_p1',partnerPaymentPlan:'upfront_v2',duration:Number(fields.get('duration')),
     paymentMode:'monthly',startDate:start.value,fullName:fields.get('fullName'),email:fields.get('email'),
     acceptedTerms:fields.has('terms'),acceptedPrivacy:fields.has('terms'),healthConsent:fields.has('health'),
     earlyStart:early.checked,cgvVersion:'akprime-cgv-2026-11-27-mineurs'});
