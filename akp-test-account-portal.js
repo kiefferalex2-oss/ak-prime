@@ -4,7 +4,7 @@
 (function(){
 'use strict';
 const OFFERS=[
- ['performance_p1','Performance — P1'],['performance_p2','Performance — P2'],['performance_p3','Performance — P3'],
+ ['performance_p1','Performance — P1 Classique'],['performance_p2','Performance — P2 Premium'],
  ['forme_standard','Forme & Santé — Standard'],['forme_renforce','Forme & Santé — Renforcé'],
  ['mental_particulier','Préparation mentale — Particulier'],['mental_sportif','Préparation mentale — Sportif']
 ];
