@@ -91,6 +91,7 @@ document.addEventListener('click', async function(event) {
   window.AKP_MODULE_READY=false;
   function fail(file,why){
     window.AKP_MODULE_FAILURE=file+' : '+why;
+    document.dispatchEvent(new Event('akp-modules-settled'));
     console.error('AK PRIME — chargement du back-office :',window.AKP_MODULE_FAILURE);
     if(['owner','coach'].includes(authProfile?.role)){
       let warning=document.getElementById('akpModuleWarning');
@@ -106,6 +107,7 @@ document.addEventListener('click', async function(event) {
   function next(i){
     if(i===sequence.length){
       window.AKP_MODULE_READY=true;
+      document.dispatchEvent(new Event('akp-modules-settled'));
       if(authUser&&['owner','coach'].includes(authProfile?.role)){
         loadSupabaseData().then(()=>render()).catch(e=>fail('actualisation Supabase',e.message));
       }else if(authUser&&authProfile?.role==='client'){
@@ -131,7 +133,7 @@ document.addEventListener('click', async function(event) {
     // Évite de réutiliser un script ancien malgré des mises à jour publiées sur GitHub.
     // Cloudflare Pages revalide chaque fichier (ETag) : pas besoin de forcer un
     // nouveau téléchargement à chaque visite, le navigateur reçoit la dernière version.
-    script.src='./'+file+'?v=20261204-premium-data-v2';
+    script.src='./'+file+'?v=20261204-demo-parity-v1';
     script.onload=()=>{
       if(window[flag]!==true){fail(file,'le module n’a pas terminé son initialisation');return;}
       next(i+1);

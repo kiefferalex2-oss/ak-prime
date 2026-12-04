@@ -499,6 +499,9 @@
  // Tableau de bord sommeil : calcul uniquement sur les nuits saisies par le client.
  // Les graphiques n'inventent aucune valeur pour les nuits ou champs manquants.
  let akSleepDashboardRange=14;
+ window.AKP_SET_SLEEP_DASHBOARD_RANGE=days=>{
+   if([7,14,30,90].includes(days))akSleepDashboardRange=days;
+ };
  const akSleepPremiumCSS=document.createElement('style');
  akSleepPremiumCSS.textContent=[
   '.akSleepPremium{background:#fff;border:1px solid #dbe4ec;border-radius:23px;overflow:hidden;margin-bottom:14px;box-shadow:0 16px 38px rgba(16,40,62,.075);min-width:0}',

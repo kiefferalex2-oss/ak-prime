@@ -3092,7 +3092,7 @@ function passportLineChart(group){
  const line=pts.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ');
  const area=L+','+(T+innerH)+' '+line+' '+(L+innerW)+','+(T+innerH);
  const grid=[0,.25,.5,.75,1].map(f=>{const y=T+innerH*f;return '<line class="pp-chart-grid" x1="'+L+'" y1="'+y+'" x2="'+(L+innerW)+'" y2="'+y+'"/>';}).join('');
- const labels=pts.map((p,i)=>'<g><circle cx="'+p.x+'" cy="'+p.y+'" r="4" fill="#e7b96d"/><text class="pp-chart-value" x="'+p.x+'" y="'+(p.y-9)+'" text-anchor="middle">'+esc(String(p.r.value))+'</text>'+(i===0||i===pts.length-1?'<text class="pp-chart-axis" x="'+p.x+'" y="'+(H-8)+'" text-anchor="middle">'+esc(fmtDate(p.r.date))+'</text>':'')+'</g>').join('');
+ const labels=pts.map((p,i)=>'<g><circle cx="'+p.x+'" cy="'+p.y+'" r="4" fill="#e7b96d"/><text class="pp-chart-value" x="'+p.x+'" y="'+(p.y-9)+'" text-anchor="middle">'+esc(String(p.r.value))+'</text>'+(i===0||i===pts.length-1?'<text class="pp-chart-axis" x="'+p.x+'" y="'+(H-8)+'" text-anchor="'+(i===0?'start':'end')+'">'+esc(fmtDate(p.r.date))+'</text>':'')+'</g>').join('');
  return '<svg class="pp-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Évolution '+esc(group.name)+'">'+grid+'<polygon points="'+area+'" fill="#d6a85c" opacity=".10"/><polyline points="'+line+'" fill="none" stroke="#e7b96d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+labels+'</svg>';
 }
 function passportBars(groups){
@@ -4367,9 +4367,13 @@ function clientCanLeaveReview(s){
 function clientReviewMenuEnabled(s){
  return !!s?.client&&!s.client.is_test&&(!!s.review||clientCanLeaveReview(s));
 }
-function clientNavMarkup(){
+function clientNavigation(s){
  const items=[['home','⌂','Accueil'],['visios','◷','Mes visios'],['checkin','≋','Bilan'],['suivi','✦','Accompagnement'],['passport','◇','Passeport'],['billing','▣','Factures']];
- if(clientReviewMenuEnabled(clientPortalState))items.push(['avis','★','Mon avis']);
+ if(clientReviewMenuEnabled(s))items.push(['avis','★','Mon avis']);
+ return items;
+}
+function clientNavMarkup(){
+ const items=clientNavigation(clientPortalState);
  const current=items.find(x=>x[0]===clientPortalView)||items[0];
  const top='<div class="client-nav">'+items.map(([k,icon,label])=>'<button type="button" class="clientNavBtn '+(clientPortalView===k?'on':'')+'" data-view="'+k+'"><span>'+icon+'</span>'+label+'</button>').join('')+'</div>';
  const mobile='<button class="client-mobile-menu-toggle" id="clientMobileMenuToggle" type="button">'+current[1]+' '+current[2]+' <span class="chev">'+(clientMobileMenuOpen?'▲':'▼')+'</span></button>'+
@@ -4608,28 +4612,33 @@ async function akpSubmitClientReview(event){
  s.review=data;toast('Merci ! Ton avis est enregistré et sera examiné sans modification de son contenu.');renderClientPortal();
 }
 
-function renderClientPortal(){
- const s=clientPortalState,c=s.client;
- if(clientPortalView==='avis'&&!clientReviewMenuEnabled(s))clientPortalView='home';
- const nav=clientNavMarkup();
+function renderClientSection(s,view){
+ const c=s.client;
  let main='';
- if(clientPortalView==='passport'){
-   main='<div class="client-main premium-client-main"><div class="pp-actions no-print"><button class="btn ghost small" id="clientPrintPassport">Imprimer / PDF</button></div>'+renderPremiumPassport(passportModelFromClient(s))+'</div>';
- }else if(clientPortalView==='visios'){
+ if(view==='passport'){
+   main='<div class="client-main premium-client-main">'+(s.publicDemo?'':'<div class="pp-actions no-print"><button class="btn ghost small" id="clientPrintPassport">Imprimer / PDF</button></div>')+renderPremiumPassport(passportModelFromClient(s))+'</div>';
+ }else if(view==='visios'){
    main=renderClientVisios(s);
- }else if(clientPortalView==='suivi'){
+ }else if(view==='suivi'){
    main=renderClientSuivi(s);
- }else if(clientPortalView==='checkin'){
+ }else if(view==='checkin'){
    main='<div class="client-main akWowCheckinPage"><div class="client-page-head"><div><h2>Ton bilan de la semaine.</h2>'+
      '<p>'+(c.current_pole==='Mental'?'Un rapide retour sur ton état mental, tes progrès et tes besoins pour la semaine prochaine.':'Un rapide retour sur ta semaine, tes difficultés et les changements à prévoir. Ce questionnaire complète le suivi des séances dans Optitrainer.')+'</p>'+
      '</div></div>'+renderClientWeeklyCheckin(s)+'</div>';
- }else if(clientPortalView==='billing'){
+ }else if(view==='billing'){
    main=renderClientBilling(s);
- }else if(clientPortalView==='avis'){
+ }else if(view==='avis'){
    main=renderClientReview(s);
  }else{
    main=renderClientHome(s);
  }
+ return main;
+}
+function renderClientPortal(){
+ const s=clientPortalState,c=s.client;
+ if(clientPortalView==='avis'&&!clientReviewMenuEnabled(s))clientPortalView='home';
+ const nav=clientNavMarkup();
+ const main=renderClientSection(s,clientPortalView);
  document.getElementById('root').innerHTML='<div class="client-portal'+(clientPortalView==='passport'?'':' ak-wow')+'"><div class="client-top"><div class="client-brand"><span><img class="ak-brand-logo" src="./assets/ak-prime-wordmark-white-gold.svg?v=20261030-brand" alt="AK PRIME" width="621" height="82" decoding="async"><small>ESPACE CLIENT</small></span></div>'+nav.top+'<div class="row client-top-actions">'+nav.mobile+notificationBell('client')+'<div class="client-user-mini"><strong>'+esc([c.first_name,c.last_name==='-'?'':c.last_name].filter(Boolean).join(' ')||'Client AK PRIME')+'</strong><span>'+esc(c.current_offer||'')+'</span></div><button class="btn ghost small" id="clientLogout">Déconnexion</button></div></div>'+main+'</div>';
  document.querySelectorAll('.clientNavBtn').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();clientPortalView=b.dataset.view;clientMobileMenuOpen=false;if(clientPortalView!=='suivi')clientQuestionnaireExpanded=false;renderClientPortal()});
  document.getElementById('clientMobileMenuToggle')?.addEventListener('click',()=>{clientMobileMenuOpen=!clientMobileMenuOpen;renderClientPortal()});
@@ -5449,8 +5458,8 @@ function akOfferDemoConfiguration(pole,name){
   'performance|p2':{label:'Performance · Premium P2',first:'Thomas',last:'Martin',sport:'Handball',level:'N2',specialty:'Arrière',quota:1,period:'week',minutes:30,video:'Analyses illimitées',goal:'Puissance, sommeil et récupération',sleep:true,macros:true,mental:false},
   'forme & santé|standard':{label:'Forme & Santé · Standard',first:'Camille',last:'Laurent',sport:'Musculation et fitness',level:'Loisir',specialty:'Remise en forme',quota:1,period:'month',minutes:30,video:'1 vidéo / mois',goal:'Reprendre durablement',sleep:false,macros:false,mental:false},
   'forme & santé|renforcé':{label:'Forme & Santé · Renforcé',first:'Camille',last:'Laurent',sport:'Musculation et fitness',level:'Loisir',specialty:'Condition physique',quota:2,period:'month',minutes:30,video:'1 vidéo / semaine',goal:'Progression et habitudes durables',sleep:false,macros:true,mental:false},
-  'mental|particulier':{label:'Préparation mentale · Particulier(e)',first:'Léa',last:'Moreau',sport:'',level:'Accompagnement individuel',specialty:'Confiance et émotions',quota:1,period:'week',minutes:45,video:'Exercices et routines',goal:'Stress et confiance en soi',sleep:false,macros:false,mental:true},
-  'mental|sportif':{label:'Préparation mentale · Sportif(ve)',first:'Noah',last:'Bernard',sport:'Basketball',level:'National',specialty:'Meneur',quota:1,period:'week',minutes:45,video:'Routines de compétition',goal:'Routines avant, pendant et après-match',sleep:false,macros:false,mental:true}
+  'mental|particulier':{label:'Préparation mentale · Particulier(e)',first:'Léa',last:'Moreau',sport:'',level:'Accompagnement individuel',specialty:'Confiance et émotions',quota:1,period:'month',minutes:45,video:'Exercices et routines',goal:'Stress et confiance en soi',sleep:false,macros:false,mental:true},
+  'mental|sportif':{label:'Préparation mentale · Sportif(ve)',first:'Noah',last:'Bernard',sport:'Basketball',level:'National',specialty:'Meneur',quota:1,period:'month',minutes:45,video:'Routines de compétition',goal:'Routines avant, pendant et après-match',sleep:false,macros:false,mental:true}
  };
  return specs[key]||null;
 }
@@ -5460,13 +5469,13 @@ function akOfferDemoDay(offset){
 }
 function akOfferDemoState(pole,name){
  const cfg=akOfferDemoConfiguration(pole,name);if(!cfg)return null;
- const past=[-136,-103,-70,-37,-8];
+ const past=[-176,-134,-92,-50,-8];
  const measures=cfg.mental?[
-  ['Confiance (auto-note)','/10',[4.8,5.6,6.2,7.1,7.9]],
+  ['Confiance (auto-note)','/10',[4.8,5.6,5.2,6.7,7.2]],
   ['Concentration (auto-note)','/10',[5,5.4,6.5,7.1,8.1]]
  ]:cfg.sport==='Handball'?[
-  ['CMJ','cm',[28.2,29.8,31.1,33,34.5]],
-  ['VMA','km/h',[13.4,13.7,14.1,14.7,15.1]],
+  ['CMJ','cm',[28.2,30.1,29.6,32.2,33.1]],
+  ['VMA','km/h',[13.4,13.7,13.6,14.0,14.2]],
   ['1RM estimée','kg',[83,90,98,105,111]],
   ['Illinois','s',[19.5,19.1,18.7,18.35,18.1]]
  ]:[
@@ -5477,7 +5486,7 @@ function akOfferDemoState(pole,name){
  const tests=measures.flatMap(([test_name,unit,values])=>past.map((offset,i)=>({
   test_name,performed_at:akOfferDemoDay(offset)+'T11:00:00Z',
   result_value:values[i],unit,context:'Exemple fictif · phase '+(i+1),
-  coach_interpretation:'Progression illustrée, protocole constant.'
+  coach_interpretation:i===0?'Mesure de référence.':'Résultat à interpréter avec le contexte et la fatigue du jour.'
  })));
  const timeline=past.map((offset,i)=>({
   event_date:akOfferDemoDay(offset),event_type:i?'retest':'initial',
@@ -5486,7 +5495,7 @@ function akOfferDemoState(pole,name){
  }));
  timeline.unshift({event_date:akOfferDemoDay(-3),event_type:'milestone',
   title:cfg.mental?'Routine mentale mieux maîtrisée':'Nouveau palier de progression',
-  detail:cfg.mental?'Recentrage et confiance en progression.':'Tests et régularité en progrès sur les cinq mois.'});
+  detail:cfg.mental?'Recentrage et confiance en progression.':'Les derniers tests orientent les ajustements du prochain cycle.'});
  timeline.unshift({event_date:akOfferDemoDay(16),event_type:'retest',
   title:cfg.mental?'Prochaine réévaluation des routines':'Prochain retest · bilan de cycle',
   detail:cfg.mental?'Bilan du niveau de confiance et des exercices.':'Réévaluation comparative des qualités suivies.'});
@@ -5498,14 +5507,16 @@ function akOfferDemoState(pole,name){
  const pastSessions=cfg.period==='month'&&cfg.quota===1?[-133,-105,-77,-49,-35]:[-123,-95,-66,-38,-17];
  const appointments=pastSessions.map((n,i)=>demoAppointment(n,'completed',i));
  appointments.push(demoAppointment(6,'scheduled',6));
- const availableSlots=[3,5,8,10,12,16,18].flatMap((n,i)=>
+ const slotDays=cfg.period==='fortnight'?[20]:cfg.period==='month'&&cfg.quota===1?[]:[3,5,8,10,12,16,18];
+ const availableSlots=slotDays.flatMap(n=>
   [0,1].map((part)=>({
    starts_at:akOfferDemoDay(n)+'T'+(part?'17:30':'16:30')+':00Z',
-   ends_at:akOfferDemoDay(n)+'T'+(part?'18:15':'17:15')+':00Z'
+   ends_at:akOfferDemoDay(n)+'T'+(part?'18:':'17:')+(cfg.minutes===45?'15':'00')+':00Z'
   }))
  );
- const start=akOfferDemoDay(-145),end=akOfferDemoDay(82),current=akOfferDemoDay(-15);
+ const start=akOfferDemoDay(-185),end=akOfferDemoDay(82),current=akOfferDemoDay(-15);
  const state={
+  publicDemo:true,
   client:{id:'public-demo',first_name:cfg.first,last_name:cfg.last,is_test:false,
    current_pole:pole,current_offer:name,current_sport:cfg.sport,position_or_specialty:cfg.specialty,
    level:cfg.level,status:'active',start_date:start,engagement_end_date:end,
@@ -5523,10 +5534,10 @@ function akOfferDemoState(pole,name){
    next_week_constraints:'Organisation habituelle',coach_feedback:'Bonne évolution : on consolide les acquis.',
    reviewed_at:akOfferDemoDay(n+2)+'T10:00:00Z'
   })),
-  response:{status:'submitted',submitted_at:akOfferDemoDay(-142)+'T11:00:00Z',
+  response:{status:'submitted',submitted_at:akOfferDemoDay(-182)+'T11:00:00Z',
    answers:{full_name:cfg.first+' '+cfg.last}},
   template:{questions:[{key:'full_name',label:'Nom et prénom'}]},
-  appSettings:{whatsapp_number:'0600000000',whatsapp_default_message:'Bonjour, message de démonstration.'},
+  appSettings:{whatsapp_number:'',whatsapp_default_message:'Bonjour, message de démonstration.'},
   renewalChoices:[],
   // Factures strictement fictives en mémoire, jamais générées en base.
   invoices:[-23,-54,-85].map((offset,i)=>({
@@ -5543,9 +5554,20 @@ function akOfferDemoState(pole,name){
     notes:i===2?'Nuit courte après déplacement.':'Récupération satisfaisante.'
    })).reverse():[]
  };
+ if(cfg.mental){
+  const scenario=cfg.sport?'avant le match':'avant une prise de parole';
+  state.akMentalTools=[
+   {tool_type:'mental_homework',title:'Exercice de respiration',entry_date:akOfferDemoDay(-5),details:{homework:'Prends deux minutes pour ralentir ta respiration '+scenario+'.'}},
+   {tool_type:'mental_practice',title:'Routine de recentrage',entry_date:akOfferDemoDay(-3),details:{practice:'Choisis un mot-clé et ramène ton attention à l’action suivante.'}}
+  ];
+  state.mentalAssignments=[
+   {plan_id:'demo-mental-pending',title:'Autoévaluation · confiance et concentration',due_date:akOfferDemoDay(0)},
+   {plan_id:'demo-mental-done',title:'Autoévaluation initiale',submitted_at:akOfferDemoDay(-30),score:6}
+  ];
+ }
  if(cfg.macros)state.akMacro={
   title:'Budget personnalisé · accompagnement '+name,entry_date:akOfferDemoDay(-7),
-  kcal:cfg.sport==='Handball'?2750:2250,protein:150,carbs:cfg.sport==='Handball'?355:270,fats:75,
+  kcal:cfg.sport==='Handball'?2750:2250,protein:cfg.sport==='Handball'?150:125,carbs:cfg.sport==='Handball'?355:270,fats:75,
   notes:'Repères fictifs individualisés à titre d’exemple. Ce ne sont pas des recommandations pour vous.',
   food_guidance:'Organisation régulière des repas, protéines réparties et alimentation variée.',
   meal_timing:'Adapter les apports à l’horaire des séances et à la récupération.',
@@ -5570,7 +5592,7 @@ function akOfferDemoState(pole,name){
    deadline:akOfferDemoDay(28),previous_mental_prep:'Respiration et routines de concentration.',
    mental_tools:'Mot-clé personnel, respiration contrôlée et routine courte.',
    availability:'Deux créneaux de travail individuel par semaine.',
-   training_experience:'Suivi fictif illustrant cinq mois de travail.'
+   training_experience:'Exemple de suivi au fil des cycles.'
   }:{
    sport:cfg.sport,position:cfg.specialty,level:cfg.level,
    main_goal:cfg.goal,
@@ -5631,26 +5653,24 @@ function akOptitrainerVisual(isDemo=false){
 }
 
 function akOfferDemoScreen(s,view){
- if(view==='optitrainer')return '<div class="client-main akOptiDemoPage">'+akOptitrainerVisual(true)+'</div>';
- if(view==='visios')return renderClientVisios(s);
- if(view==='suivi')return renderClientSuivi(s);
- if(view==='checkin')return '<div class="client-main akWowCheckinPage"><div class="client-page-head"><div><h2>Ton bilan de la semaine.</h2><p>Retours et ajustements individualisés dans ton espace.</p></div></div>'+renderClientWeeklyCheckin(s)+'</div>';
- if(view==='passport'){
-  return '<div class="client-main premium-client-main"><div class="pp-actions"><span class="status blue">Exemple fictif · lecture seule</span></div>'+
-   renderPremiumPassport(passportModelFromClient(s))+'</div>';
- }
- if(view==='billing')return renderClientBilling(s);
- return renderClientHome(s);
+ if(!window.AKP_MODULE_READY)return '<p class="client-section-card" role="status">'+
+   (window.AKP_MODULE_FAILURE?'La démonstration est momentanément indisponible.':'Chargement de l’espace client…')+'</p>';
+ const main=renderClientSection(s,view);
+ if(s.client.current_pole!=='Mental'||!['home','suivi'].includes(view))return main;
+ const wrapper=document.createElement('div');
+ wrapper.innerHTML=main;
+ window.AKP_RENDER_CLIENT_MENTAL?.(wrapper.querySelector('.client-main'),s,view);
+ return wrapper.innerHTML;
 }
 function akOfferDemoMarkup(pole,name){
  const cfg=akOfferDemoConfiguration(pole,name);
  if(!cfg)return '';
  const state=akOfferDemoState(pole,name);
- const items=[['home','⌂','Accueil'],['visios','◷','Visios'],['checkin','≋','Bilan'],['suivi','✦','Accompagnement'],['passport','◇','Passeport'],['optitrainer','▤','Optitrainer'],['billing','▣','Factures']];
+ const items=clientNavigation(state);
  return '<section class="akOfferDemoSection">'+
   '<div class="akOfferDemoIntro"><div><span class="akWowKicker">DÉMONSTRATION INTERACTIVE</span>'+
    '<h3>Explore ton futur espace AK PRIME</h3>'+
-   '<p>Le véritable design du portail, avec cinq mois d’exemples adaptés à <strong>'+esc(cfg.label)+'</strong>. Clique sur les onglets pour le découvrir.</p></div>'+
+   '<p>Le véritable design du portail, avec un exemple de suivi adapté à <strong>'+esc(cfg.label)+'</strong>. Clique sur les onglets pour le découvrir.</p></div>'+
    '<span class="akOfferDemoReadonly">Données fictives · lecture seule</span></div>'+
   '<div class="akOfferDemoShell client-portal ak-wow true-client-demo" data-demo-offer="'+esc(pole+'|'+name)+'">'+
    '<div class="client-top"><div class="client-brand"><span><img class="ak-brand-logo" src="./assets/ak-prime-wordmark-white-gold.svg?v=20261030-brand" alt="AK PRIME" width="621" height="82" decoding="async"><small>ESPACE CLIENT</small></span></div>'+
@@ -5659,7 +5679,7 @@ function akOfferDemoMarkup(pole,name){
     '</nav>'+
     '<div class="client-user-mini"><strong>'+esc(cfg.first+' '+cfg.last)+'</strong><span>'+esc(cfg.label)+'</span></div>'+
    '</div>'+
-   '<div class="akOfferDemoReadonlyStrip">APERÇU CLIENT · '+esc(cfg.label)+' · 5 MOIS DE SUIVI FICTIF · AUCUNE ACTION RÉELLE</div>'+
+   '<div class="akOfferDemoReadonlyStrip">APERÇU CLIENT · '+esc(cfg.label)+' · EXEMPLE DE SUIVI · AUCUNE ACTION RÉELLE</div>'+
    '<div class="akOfferDemoBody">'+akOfferDemoScreen(state,'home')+'</div>'+
   '</div>'+
   '<div class="akOfferDemoFoot"><span>✦ Le Passeport et les modules visibles correspondent à l’espace réel ; les données sont fictives et aucune action n’est enregistrée.</span></div>'+
@@ -5670,8 +5690,8 @@ function bindAkOfferDemo(pole,name){
  const state=akOfferDemoState(pole,name),body=shell.querySelector('.akOfferDemoBody');
  if(!state||!body)return;
  function setView(view){
-  if(!['home','visios','checkin','suivi','passport','optitrainer','billing'].includes(view))return;
-  if(view==='passport')passportBookPage='overview';
+  if(!clientNavigation(state).some(([key])=>key===view))return;
+  if(view==='passport'){passportBookPage='overview';passportSelectedTestKey='';}
   shell.classList.toggle('akOfferDemoPassport',view==='passport');
   shell.classList.toggle('ak-wow',view!=='passport');
   shell.querySelectorAll('.akOfferDemoTab').forEach(b=>{
@@ -5682,9 +5702,19 @@ function bindAkOfferDemo(pole,name){
   body.dataset.demoView=view;
   body.scrollIntoView({block:'nearest',behavior:'auto'});
  }
+ if(!window.AKP_MODULE_READY)document.addEventListener('akp-modules-settled',()=>{
+  if(shell.isConnected)body.innerHTML=akOfferDemoScreen(state,body.dataset.demoView||'home');
+ },{once:true});
  shell.addEventListener('click',function(event){
+  const sleepRange=event.target.closest('.akSleepRangeBtn');
+  if(sleepRange&&body.dataset.demoView==='passport'){
+   event.preventDefault();event.stopImmediatePropagation();
+   window.AKP_SET_SLEEP_DASHBOARD_RANGE?.(Number(sleepRange.dataset.nights));
+   body.innerHTML=akOfferDemoScreen(state,'passport');
+   return;
+  }
   const tab=event.target.closest('.akOfferDemoTab');
-  const action=event.target.closest('.clientGoPassport,.clientGoFollow,.clientGoInitial,.clientGoVisios,.clientGoCheckin');
+  const action=event.target.closest('.clientGoPassport,.clientGoFollow,.clientGoInitial,.clientGoVisios,.clientGoCheckin,.akSleepGoToDiary');
   const subTab=event.target.closest('.passportBookTab');
   const metric=event.target.closest('.passportMetricBtn,.passportMetricJump');
   const passNav=event.target.closest('.passportInlineNav');
@@ -5705,11 +5735,14 @@ function bindAkOfferDemo(pole,name){
    const view=tab?.dataset.demoView||(action?.classList.contains('clientGoPassport')?'passport':
     action?.classList.contains('clientGoVisios')?'visios':
     action?.classList.contains('clientGoCheckin')?'checkin':'suivi');
-   setView(view);return;
+   setView(view);
+   if(action?.classList.contains('akSleepGoToDiary'))body.querySelector('#akSleepDiary')?.scrollIntoView({block:'start'});
+   if(action?.classList.contains('clientGoInitial'))body.querySelector('#clientInitialQuestionnaire')?.scrollIntoView({block:'start'});
+   return;
   }
   // Seul le lien externe vers les véritables écrans officiels Optitrainer fonctionne.
   // Les formulaires et commandes simulées restent inactifs dans la démo.
-  if(event.target.closest('a.akOptiRealLink'))return;
+  if(event.target.closest('a.akOptiRealLink, a.akTrainingServiceOpti, details > summary'))return;
   if(event.target.closest('button,a,input,select,textarea')){
    event.preventDefault();event.stopImmediatePropagation();
    const hint=shell.querySelector('.akOfferDemoReadonlyStrip');
@@ -6951,8 +6984,20 @@ async function openPlan(id){const c=db.clients.find(x=>x.id===id);if(!mental(c)|
 document.addEventListener('click',e=>{const b=e.target.closest('.akMentalPlan');if(b){e.preventDefault();void openPlan(b.dataset.client);}});
 const oldEnter=enterClientPortal;
 enterClientPortal=async function(...args){const result=await oldEnter.apply(this,args);const s=clientPortalState;if(s&&mental(s.client)){const {data,error}=await supa.from('mental_assessment_assignments').select('*').eq('client_id',s.client.id).order('due_date');if(!error&&clientPortalState===s){s.mentalAssignments=data||[];if(['home','suivi'].includes(clientPortalView))renderClientPortal();}}return result;};
+window.AKP_RENDER_CLIENT_MENTAL=function(main,s,view){
+if(!main||!mental(s?.client)||!['home','suivi'].includes(view))return;
+if(view==='suivi'){const sections=[...main.querySelectorAll('.client-section-card')];const mentalSection=sections.find(x=>x.querySelector('h3')?.textContent.trim()==='Préparation mentale');if(mentalSection){const labels={duration:'Durée (min)',objective:'Objectif',method:'Méthode',exercises:'Exercices et déroulé',homework:'Travail à réaliser',next_step:'Prochaine étape',exercise:'Exercice',frequency:'Fréquence',adjustment:'Consigne',goal:'Objectif',technique:'Technique',execution:'Mise en pratique'};const types={mental_session:'Séance',mental_homework:'Exercice à réaliser',mental_practice:'Routine mentale'};const rows=(s.akMentalTools||[]).filter(t=>t.tool_type!=='mental_session');mentalSection.innerHTML='<h3>Préparation mentale</h3><p class="muted tiny">Tes exercices, routines et consignes transmis par ton coach.</p>'+rows.map(t=>'<details class="item" style="margin:10px 0"><summary style="cursor:pointer"><strong>'+esc(t.title)+'</strong> · '+esc(types[t.tool_type]||'Outil')+' · '+fmtDate(t.entry_date)+'</summary>'+Object.entries(t.details||{}).filter(([k,v])=>labels[k]&&v!=null&&String(v).trim()).map(([k,v])=>'<div style="margin:10px 0"><strong>'+esc(labels[k])+'</strong><div style="white-space:pre-wrap">'+esc(String(v))+'</div></div>').join('')+'</details>').join('')+(rows.length?'':'<p class="muted tiny">'+(s.akMentalToolsError?'Outils momentanément indisponibles.':'Aucun exercice publié pour le moment.')+'</p>');}}const pending=(s.mentalAssignments||[]).filter(a=>!a.submitted_at);const done=(s.mentalAssignments||[]).filter(a=>a.submitted_at);const box=document.createElement('section');box.className='client-section-card';box.innerHTML='<h3>Mes autoévaluations mentales</h3>'+pending.map(a=>'<div class="item row between"><div><strong>'+esc(a.title)+'</strong><div class="muted tiny">À réaliser depuis le '+fmtDate(a.due_date)+'</div></div><button class="btn primary small akMentalFill" data-plan="'+esc(a.plan_id)+'">Commencer</button></div>').join('')+(pending.length?'':'<p class="muted tiny">Aucune autoévaluation à réaliser actuellement.</p>')+done.map(a=>'<div class="item">'+esc(a.title)+' · '+esc(a.score)+'/10 · Réalisée</div>').join('');if(view==='home'){if(!pending.length)return;const hero=main.querySelector('.akWowHero, .client-hero, .akWowClientHero');const anchor=hero||main.firstElementChild;if(anchor)anchor.insertAdjacentElement('afterend',box);else main.append(box);}else{const head=main.querySelector('.client-page-head');if(head)head.insertAdjacentElement('afterend',box);else main.append(box);}box.style.margin='16px 0';};
 const oldPortal=renderClientPortal;
-renderClientPortal=function(...args){if(clientPortalState?.client){const u=new URL(location.href);if(u.searchParams.get('client_section')!==clientPortalView){u.searchParams.set('client_section',clientPortalView);history.replaceState(history.state,'',u);}}const result=oldPortal.apply(this,args);const s=clientPortalState;if(!s||!mental(s.client)||!['home','suivi'].includes(clientPortalView))return result;const main=document.querySelector('.client-main');if(!main)return result;if(clientPortalView==='suivi'){const sections=[...main.querySelectorAll('.client-section-card')];const mentalSection=sections.find(x=>x.querySelector('h3')?.textContent.trim()==='Préparation mentale');if(mentalSection){const labels={duration:'Durée (min)',objective:'Objectif',method:'Méthode',exercises:'Exercices et déroulé',homework:'Travail à réaliser',next_step:'Prochaine étape',exercise:'Exercice',frequency:'Fréquence',adjustment:'Consigne',goal:'Objectif',technique:'Technique',execution:'Mise en pratique'};const types={mental_session:'Séance',mental_homework:'Exercice à réaliser',mental_practice:'Routine mentale'};const rows=(s.akMentalTools||[]).filter(t=>t.tool_type!=='mental_session');mentalSection.innerHTML='<h3>Préparation mentale</h3><p class="muted tiny">Tes exercices, routines et consignes transmis par ton coach.</p>'+rows.map(t=>'<details class="item" style="margin:10px 0"><summary style="cursor:pointer"><strong>'+esc(t.title)+'</strong> · '+esc(types[t.tool_type]||'Outil')+' · '+fmtDate(t.entry_date)+'</summary>'+Object.entries(t.details||{}).filter(([k,v])=>labels[k]&&v!=null&&String(v).trim()).map(([k,v])=>'<div style="margin:10px 0"><strong>'+esc(labels[k])+'</strong><div style="white-space:pre-wrap">'+esc(String(v))+'</div></div>').join('')+'</details>').join('')+(rows.length?'':'<p class="muted tiny">'+(s.akMentalToolsError?'Outils momentanément indisponibles.':'Aucun exercice publié pour le moment.')+'</p>');}}const pending=(s.mentalAssignments||[]).filter(a=>!a.submitted_at);const done=(s.mentalAssignments||[]).filter(a=>a.submitted_at);const box=document.createElement('section');box.className='client-section-card';box.innerHTML='<h3>Mes autoévaluations mentales</h3>'+pending.map(a=>'<div class="item row between"><div><strong>'+esc(a.title)+'</strong><div class="muted tiny">À réaliser depuis le '+fmtDate(a.due_date)+'</div></div><button class="btn primary small akMentalFill" data-plan="'+esc(a.plan_id)+'">Commencer</button></div>').join('')+(pending.length?'':'<p class="muted tiny">Aucune autoévaluation à réaliser actuellement.</p>')+done.map(a=>'<div class="item">'+esc(a.title)+' · '+esc(a.score)+'/10 · Réalisée</div>').join('');if(clientPortalView==='home'){if(!pending.length)return result;const hero=main.querySelector('.akWowHero, .client-hero, .akWowClientHero');const anchor=hero||main.firstElementChild;if(anchor)anchor.insertAdjacentElement('afterend',box);else main.append(box);}else{const head=main.querySelector('.client-page-head');if(head)head.insertAdjacentElement('afterend',box);else main.append(box);}box.style.margin='16px 0';box.querySelectorAll('.akMentalFill').forEach(b=>b.onclick=()=>fill(s,b.dataset.plan));return result;};
+renderClientPortal=function(...args){
+ if(clientPortalState?.client){
+  const u=new URL(location.href);
+  if(u.searchParams.get('client_section')!==clientPortalView){u.searchParams.set('client_section',clientPortalView);history.replaceState(history.state,'',u);}
+ }
+ const result=oldPortal.apply(this,args),main=document.querySelector('.client-main'),s=clientPortalState;
+ window.AKP_RENDER_CLIENT_MENTAL(main,s,clientPortalView);
+ if(mental(s?.client))main?.querySelectorAll('.akMentalFill').forEach(b=>b.onclick=()=>fill(s,b.dataset.plan));
+ return result;
+};
 function fill(s,id){const a=s.mentalAssignments.find(x=>x.plan_id===id);if(!a||a.submitted_at)return;const root=document.querySelector('.client-main');const form=document.createElement('div');form.className='client-section-card';form.innerHTML='<h3>'+esc(a.title)+'</h3><p>0 = pas du tout ; 10 = tout à fait. Réponds à chaque affirmation.</p><p>'+esc(a.instructions||'')+'</p>'+a.questions.map((q,i)=>'<div class="field"><label>'+esc(q)+'</label><select class="select akMentalAnswer"><option value="">Choisir une réponse</option>'+Array.from({length:11},(_,n)=>'<option value="'+n+'">'+n+' / 10</option>').join('')+'</select></div>').join('')+'<div class="field"><label>Commentaire facultatif</label><textarea class="textarea akMentalComment" maxlength="2000"></textarea></div><button class="btn ghost akMentalBack">Retour</button> <button class="btn primary akMentalSubmit">Transmettre au coach</button>';const panel=root.querySelector('.akMentalFill')?.closest('.client-section-card');if(panel)panel.insertAdjacentElement('afterend',form);else root.append(form);form.scrollIntoView({block:'start'});form.querySelector('.akMentalBack').onclick=()=>form.remove();const b=form.querySelector('.akMentalSubmit');b.onclick=async()=>{const v=[...form.querySelectorAll('.akMentalAnswer')].map(x=>x.value);if(v.some(x=>x===''))return alert('Réponds à toutes les questions.');b.disabled=true;try{const {data,error}=await supa.rpc('submit_mental_assessment',{p_plan_id:id,p_answers:v.map(Number),p_comment:form.querySelector('.akMentalComment').value});if(error)throw error;alert('Évaluation transmise : '+data+'/10');await enterClientPortal(authUser,authProfile);}catch(e){b.disabled=false;alert(e.message);}};}
 const oldNotif=clientNotifications;
 clientNotifications=function(s){const n=oldNotif(s);if(!mental(s?.client))return n;const reads=notificationReadSet(s.notificationReads);return [...(s.mentalAssignments||[]).filter(a=>!a.submitted_at).map(a=>({key:'client:mental:'+a.plan_id,title:'Autoévaluation à réaliser',detail:a.title,target:'suivi',priority:5,read:reads.has('client:mental:'+a.plan_id)})),...n];};
@@ -6963,6 +7008,6 @@ clientNotifications=function(s){const n=oldNotif(s);if(!mental(s?.client))return
 initAuth();
 </script>
   <script src="./akp-public-test-flow.js?v=akp-confirmation-20261030-v4"></script>
-  <script src="./contract-archive-secure.js?v=20261204-premium-data-v2"></script>
+  <script src="./contract-archive-secure.js?v=20261204-demo-parity-v1"></script>
 </body>
 </html>

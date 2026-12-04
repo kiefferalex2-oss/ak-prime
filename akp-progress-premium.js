@@ -349,7 +349,7 @@
      return '<g><circle class="akProg2Point '+(isLast?'end':'')+'" cx="'+x+'" cy="'+y+'" r="'+(isLast?6.2:5.4)+'">'+
        '<title>'+esc(hover)+'</title></circle>'+
        (showValue?'<text class="akProg2PointLabel" text-anchor="middle" x="'+x+'" y="'+N(valueY)+'">'+esc(name)+'</text>':'')+
-       (showDate(i)?'<text class="akProg2Axis" text-anchor="middle" x="'+x+'" y="'+(H-13)+'">'+esc(axisLabel)+'</text>':'')+
+       (showDate(i)?'<text class="akProg2Axis" text-anchor="'+(i===0?'start':isLast?'end':'middle')+'" x="'+x+'" y="'+(H-13)+'">'+esc(axisLabel)+'</text>':'')+
        '</g>';
    }).join('');
    const curve=data.length>1?
