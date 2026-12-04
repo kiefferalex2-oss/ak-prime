@@ -64,8 +64,8 @@
  function rights(m){
   const pole=(m.pole||'').toLowerCase(),offer=(m.offer||'').toLowerCase();
   const phys=pole.includes('performance')||pole.includes('forme');
-  return {phys,mental:pole.includes('mental'),hooper:(pole.includes('performance')&&['p2','p3'].includes(offer))||(pole.includes('forme')&&offer==='renforcé'),
-   sleep:pole.includes('performance')&&offer==='p3',macro:(pole.includes('performance')&&offer==='p3')||(pole.includes('forme')&&offer==='renforcé')};
+  return {phys,mental:pole.includes('mental'),hooper:(pole.includes('performance')&&['p1','p2'].includes(offer))||(pole.includes('forme')&&offer==='renforcé'),
+   sleep:pole.includes('performance')&&offer==='p2',macro:(pole.includes('performance')&&offer==='p2')||(pole.includes('forme')&&offer==='renforcé')};
  }
  function info(m,k){
   const overrides=m.akPassportProfile?.profile_overrides||{},answer=m.akProfileAnswers||{};
