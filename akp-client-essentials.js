@@ -5,8 +5,6 @@
  'use strict';
  const sleepEligible=c=>
    isPerformancePremium(c?.current_pole,c?.current_offer);
- const macroEligible=c=>(isPerformancePremium(c?.current_pole,c?.current_offer))||
-   (c?.current_pole==='Forme & Santé'&&c?.current_offer==='Renforcé');
  const sleepDateValue=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  const sleepOpened=c=>sleepEligible(c)&&c?.status==='active'&&
    !!c.start_date&&c.start_date<=sleepDateValue();
@@ -54,25 +52,6 @@
     '</div>';
  }
  const safe=(v)=>esc(String(v??''));
- const oldEnterClientPortal=enterClientPortal;
- enterClientPortal=async function(...args){
-   await oldEnterClientPortal.apply(this,args);
-   const session=clientPortalState;
-   if(!session?.client||!authUser||authProfile?.role!=='client')return;
-   const relevant=sleepEligible(session.client);
-   const results=await Promise.all([
-     relevant?supa.from('client_sleep_diary').select('*').eq('client_id',session.client.id)
-       .order('sleep_date',{ascending:false}).limit(90):
-       Promise.resolve({data:[],error:null}),
-     macroEligible(session.client)?supa.rpc('my_published_macro_budget'):
-       Promise.resolve({data:null,error:null})
-   ]);
-   if(clientPortalState!==session)return;
-   session.akSleepRows=results[0].data||[];
-   session.akMacro=results[1].data||null;
-   session.akExtrasError=results.find(x=>x.error)?.error?.message||'';
-   renderClientPortal();
- };
  function sleepForm(s){
   if(!sleepEligible(s.client))return '';
   if(!sleepOpened(s.client)){
@@ -109,7 +88,7 @@
     completion+form+history+'</section>';
  }
  function macroPanel(s){
-   if(!macroEligible(s.client))return '';
+   if(!clientMacroEligible(s.client))return '';
    const item=s.akMacro;
    if(!item)return '<div class="client-section-card" style="margin-top:13px"><h3>Mon budget macronutritionnel</h3>'+
      '<div class="muted tiny">Tes objectifs nutritionnels personnalisés apparaîtront ici lorsque ton coach les aura publiés.</div></div>';
@@ -130,6 +109,9 @@
      (item.pdf_path?'<button class="btn ghost" id="akDownloadMacro">Consulter les recommandations alimentaires (PDF)</button>':'')+
      '<div class="muted tiny" style="margin-top:8px">Repères journaliers individualisés · communiqués par ton coach AK PRIME.</div></div>';
  }
+ window.AKP_RENDER_CLIENT_NUTRITION=s=>'<div class="client-main akWowFollowPage">'+
+   '<div class="client-page-head"><div><h2>Nutrition</h2></div></div>'+
+   macroPanel(s)+'</div>';
  function trainingLinksCard(s){
    const c=s.client||{},cfg=s.appSettings||{};
    const opti=safeOptitrainerLink(c.optitrainer_url||'');

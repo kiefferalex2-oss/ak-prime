@@ -3070,7 +3070,7 @@ function passportModelFromClient(s){
  return {name,initials:initials(name),pole:c.current_pole||'',offer:c.current_offer||'',sport:c.current_sport||'',specialty:c.position_or_specialty||'',level:c.level||'',start:isoDate(c.start_date),end:isoDate(c.engagement_end_date),status:c.status||'',
    cycle:{title:cy.title||'',start:isoDate(cy.start_date),end:isoDate(cy.end_date),priorities:cy.priorities||'',vigilance:cy.vigilance||''},
    tests:passportTestRows(s.tests),events:passportEventRows(s.events),checkins:s.checkins||[],appointments:[...passportAppointmentRows(s.appointments),...(akTestVirtualVisio(s)?[akTestVirtualVisio(s)]:[])],
-   observations:{decisions:'',visio:'',privateNote:''}};
+   observations:{decisions:'',visio:'',privateNote:''},akPassportSleep:s.akSleepRows||[],akPassportMacro:s.akMacro||null};
 }
 function passportTestGroups(tests){
  const groups={};
@@ -3241,6 +3241,10 @@ function passportTopProgress(groups,limit=3){
 function isPerformancePremium(pole,offer){
  // P3 est le code Premium des anciens dossiers.
  return pole==='Performance'&&['P2','P3'].includes(String(offer||'').trim().toUpperCase());
+}
+function clientMacroEligible(c){
+ return isPerformancePremium(c?.current_pole,c?.current_offer)||
+   (c?.current_pole==='Forme & Santé'&&c?.current_offer==='Renforcé');
 }
 function passportSleepEligible(m){
  return isPerformancePremium(m?.pole,m?.offer);
@@ -4301,7 +4305,7 @@ async function enterClientPortal(user,profile){
    document.querySelectorAll('.akpt-banner, #akClientDemoBanner').forEach(el=>el.remove());
  }
  const today=localDateISO(), end=new Date(); end.setDate(end.getDate()+20); const endDate=localDateISO(end);
- const [templRes,responseRes,testRes,cycleRes,eventRes,apptRes,checkinRes,slotsRes,policyRes,settingsRes,readsRes,renewalChoiceRes,invoiceRes,reviewRes]=await Promise.all([
+ const [templRes,responseRes,testRes,cycleRes,eventRes,apptRes,checkinRes,slotsRes,policyRes,settingsRes,readsRes,renewalChoiceRes,invoiceRes,reviewRes,sleepRes,macroRes]=await Promise.all([
    supa.from('questionnaire_templates').select('*').eq('pole',client.current_pole).eq('active',true).order('version',{ascending:false}).limit(1).maybeSingle(),
    supa.from('questionnaire_responses').select('*').eq('client_id',client.id).order('updated_at',{ascending:false}).limit(1).maybeSingle(),
    supa.from('tests').select('*').eq('client_id',client.id).order('performed_at',{ascending:false}),
@@ -4315,16 +4319,20 @@ async function enterClientPortal(user,profile){
    supa.from('notification_reads').select('notification_key,read_at').eq('user_id',authUser.id),
    supa.from('renewal_choices').select('*').eq('client_id',client.id).order('due_date',{ascending:false}),
    supa.from('invoices').select('*').eq('client_id',client.id).order('issue_date',{ascending:false}).order('created_at',{ascending:false}),
-   supa.from('akp_client_reviews').select('id,public_name,rating,review_text,experience_date,moderation_status,moderation_reason').eq('client_id',client.id).maybeSingle()
+   supa.from('akp_client_reviews').select('id,public_name,rating,review_text,experience_date,moderation_status,moderation_reason').eq('client_id',client.id).maybeSingle(),
+   isPerformancePremium(client.current_pole,client.current_offer)
+     ?supa.from('client_sleep_diary').select('*').eq('client_id',client.id).order('sleep_date',{ascending:false}).limit(90)
+     :Promise.resolve({data:[]}),
+   clientMacroEligible(client)?supa.rpc('my_published_macro_budget'):Promise.resolve({data:null})
  ]);
  const anyErr=[templRes,responseRes,testRes,cycleRes,eventRes,apptRes,checkinRes,slotsRes,policyRes,settingsRes,readsRes,renewalChoiceRes,invoiceRes,reviewRes].find(r=>r.error)?.error;
  if(anyErr){showClientPending('Dossier chargé, mais une partie de l’espace client est indisponible : '+anyErr.message);return}
- clientPortalState={client,profile,template:templRes.data,response:responseRes.data,tests:testRes.data||[],cycle:cycleRes.data,events:eventRes.data||[],appointments:apptRes.data||[],checkins:checkinRes.data||[],availableSlots:slotsRes.data||[],bookingPolicy:(policyRes.data||[])[0]||null,appSettings:settingsRes.data||null,notificationReads:readsRes.data||[],renewalChoices:renewalChoiceRes.data||[],invoices:invoiceRes.data||[],review:reviewRes.data||null};
+ clientPortalState={client,profile,template:templRes.data,response:responseRes.data,tests:testRes.data||[],cycle:cycleRes.data,events:eventRes.data||[],appointments:apptRes.data||[],checkins:checkinRes.data||[],availableSlots:slotsRes.data||[],bookingPolicy:(policyRes.data||[])[0]||null,appSettings:settingsRes.data||null,notificationReads:readsRes.data||[],renewalChoices:renewalChoiceRes.data||[],invoices:invoiceRes.data||[],review:reviewRes.data||null,akSleepRows:sleepRes.data||[],akMacro:macroRes.data||null,akExtrasError:sleepRes.error?.message||macroRes.error?.message||''};
  if(client.current_pole==='Mental'){const mentalRes=await supa.rpc('my_published_mental_tools');if(clientPortalState?.client?.id===client.id){clientPortalState.akMentalTools=mentalRes.data||[];clientPortalState.akMentalToolsError=mentalRes.error?.message||'';}}
 
  // Les rappels AK PRIME conduisent directement au bon onglet après connexion.
  const requestedSection=new URL(location.href).searchParams.get('client_section');
- clientPortalView=['suivi','checkin','billing','passport','visios','avis','home','onboarding'].includes(requestedSection)?requestedSection:clientPortalView;
+ clientPortalView=['suivi','nutrition','checkin','billing','passport','visios','avis','home','onboarding'].includes(requestedSection)?requestedSection:clientPortalView;
  
  clientVisioWeek=0;
  clientVisioDay='';
@@ -4360,6 +4368,7 @@ function clientReviewMenuEnabled(s){
 }
 function clientNavMarkup(){
  const items=[['home','⌂','Accueil'],['visios','◷','Mes visios'],['checkin','≋','Bilan'],['suivi','✦','Accompagnement'],['passport','◇','Passeport'],['billing','▣','Factures']];
+ if(clientMacroEligible(clientPortalState?.client))items.splice(4,0,['nutrition','◈','Nutrition']);
  if(clientReviewMenuEnabled(clientPortalState))items.push(['avis','★','Mon avis']);
  const current=items.find(x=>x[0]===clientPortalView)||items[0];
  const top='<div class="client-nav">'+items.map(([k,icon,label])=>'<button type="button" class="clientNavBtn '+(clientPortalView===k?'on':'')+'" data-view="'+k+'"><span>'+icon+'</span>'+label+'</button>').join('')+'</div>';
@@ -4602,6 +4611,7 @@ async function akpSubmitClientReview(event){
 function renderClientPortal(){
  const s=clientPortalState,c=s.client;
  if(clientPortalView==='avis'&&!clientReviewMenuEnabled(s))clientPortalView='home';
+ if(clientPortalView==='nutrition'&&!clientMacroEligible(c))clientPortalView='suivi';
  const nav=clientNavMarkup();
  let main='';
  if(clientPortalView==='passport'){
@@ -4610,6 +4620,8 @@ function renderClientPortal(){
    main=renderClientVisios(s);
  }else if(clientPortalView==='suivi'){
    main=renderClientSuivi(s);
+ }else if(clientPortalView==='nutrition'){
+   main=window.AKP_RENDER_CLIENT_NUTRITION?.(s)||'<div class="client-main"><p>Chargement du budget nutritionnel…</p></div>';
  }else if(clientPortalView==='checkin'){
    main='<div class="client-main akWowCheckinPage"><div class="client-page-head"><div><h2>Ton bilan de la semaine.</h2>'+
      '<p>'+(c.current_pole==='Mental'?'Un rapide retour sur ton état mental, tes progrès et tes besoins pour la semaine prochaine.':'Un rapide retour sur ta semaine, tes difficultés et les changements à prévoir. Ce questionnaire complète le suivi des séances dans Optitrainer.')+'</p>'+
@@ -6954,6 +6966,6 @@ clientNotifications=function(s){const n=oldNotif(s);if(!mental(s?.client))return
 initAuth();
 </script>
   <script src="./akp-public-test-flow.js?v=akp-confirmation-20261030-v4"></script>
-  <script src="./contract-archive-secure.js?v=20261204-premium-sleep-v1"></script>
+  <script src="./contract-archive-secure.js?v=20261204-premium-data-v2"></script>
 </body>
 </html>
