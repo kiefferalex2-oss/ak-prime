@@ -39,12 +39,12 @@ Deno.serve(async req=>{
  const partner=typeof x.partnerToken==="string"&&x.partnerToken.length>0;
  if(partner&&(!/^[a-f0-9]{64}$/.test(x.partnerToken)||await hash(x.partnerToken)!==partnerHash))
   return respond({error:"Ce lien partenaire est invalide."},403,cors);
+ if(partner&&x.partnerPaymentPlan!=="upfront_v2")
+  return respond({error:"Le tarif partenaire est de 80 € à l’inscription. Actualise la page pour voir le calendrier des prélèvements et continuer."},409,cors);
  if(x.action==="partner_quote"){
   if(!partner)return respond({error:"Ce lien partenaire est invalide."},403,cors);
   return respond({monthlyCents:partnerMonthlyCents,firstDay:partnerFirstDay,durations:[3,6]},200,cors);
  }
- if(partner&&x.partnerPaymentPlan!=="upfront_v2")
-  return respond({error:"Le parcours partenaire a été mis à jour. Actualise la page avant de continuer."},409,cors);
  const name=String(x.fullName||"").trim(),email=String(x.email||"").trim().toLowerCase(),offer=String(x.offerCode||""),months=Number(x.duration),mode=String(x.paymentMode||"");
  const start=typeof x.startDate==="string"?x.startDate:null;
  if(name.length<3||name.length>160||!/^\S+@\S+\.\S+$/.test(email)||email.length>254||!["monthly","upfront"].includes(mode)||![3,6].includes(months)||!/^((performance_p[123])|(forme_(standard|renforce))|(mental_(particulier|sportif)))$/.test(offer)||x.acceptedTerms!==true||x.acceptedPrivacy!==true||x.healthConsent!==true||!x.cgvVersion||String(x.cgvVersion).length>100)return respond({error:"Informations ou consentements incomplets"},400,cors);

@@ -52,7 +52,7 @@ let token=fromLink||sessionStorage.getItem(storageKey)||'';
 if(fromLink)history.replaceState(null,'',location.pathname+location.search);
 const api='https://gptvgldboqarfklorjip.supabase.co/functions/v1/public-checkout-live';
 async function request(data){
- const result=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable_wvFEmkJCeJxDw8HhTmipaw_z2J9a8sx'},body:JSON.stringify({...data,partnerToken:token})});
+ const result=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable_wvFEmkJCeJxDw8HhTmipaw_z2J9a8sx'},body:JSON.stringify({...data,partnerToken:token,partnerPaymentPlan:'upfront_v2'})});
  const body=await result.json();
  if(!result.ok)throw Error(body.error||'Le paiement est temporairement indisponible.');
  return body;
@@ -112,7 +112,7 @@ async function main(){
   status.textContent='Ouverture de Stripe…';
   const fields=new FormData(form);
   try{
-   const checkout=await request({offerCode:'performance_p1',partnerPaymentPlan:'upfront_v2',duration:Number(fields.get('duration')),
+   const checkout=await request({offerCode:'performance_p1',duration:Number(fields.get('duration')),
     paymentMode:'monthly',startDate:start.value,fullName:fields.get('fullName'),email:fields.get('email'),
     acceptedTerms:fields.has('terms'),acceptedPrivacy:fields.has('terms'),healthConsent:fields.has('health'),
     earlyStart:early.checked,cgvVersion:'akprime-cgv-2026-11-27-mineurs'});
