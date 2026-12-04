@@ -3238,10 +3238,12 @@ function passportTopProgress(groups,limit=3){
     return Math.abs(bp||0)-Math.abs(ap||0);
   }).slice(0,limit);
 }
+function isPerformancePremium(pole,offer){
+ // P3 est le code Premium des anciens dossiers.
+ return pole==='Performance'&&['P2','P3'].includes(String(offer||'').trim().toUpperCase());
+}
 function passportSleepEligible(m){
- // Fonctionnalité prévue exclusivement dans la formule Performance Premium.
- // Cette même rubrique est visible pour le coach dans le dossier du client.
- return String(m?.pole||'')==='Performance'&&String(m?.offer||'').toUpperCase()==='P2';
+ return isPerformancePremium(m?.pole,m?.offer);
 }
 function passportBookNav(){
  const items=[['overview','Sommaire'],['profile','Profil sportif'],['cycle','Cycle'],['progress','Progression'],['timeline','Chronologie'],['followup','Suivi']];
@@ -3390,8 +3392,9 @@ function passportSleepPage(m){
  return '<div class="akp-page akSleepPassportPage">'+
   '<div class="akp-page-title"><div><span>SUIVI PERSONNALISÉ</span>'+
   '<h2>Mon sommeil</h2><p>La progression de tes nuits à partir de ton agenda AK PRIME.</p></div>'+
-  '<div class="akp-date-chip">'+rows.length+' nuit'+(rows.length>1?'s':'')+' enregistrée'+(rows.length>1?'s':'')+'</div></div>'+
-  graph+'</div>';
+  '<div class="row"><div class="akp-date-chip">'+rows.length+' nuit'+(rows.length>1?'s':'')+' enregistrée'+(rows.length>1?'s':'')+'</div>'+
+  (rows.length&&authProfile?.role==='client'?'<button type="button" class="akSleepGoToDiary">Ouvrir mon agenda de sommeil</button>':'')+
+  '</div></div>'+graph+'</div>';
 }
 function renderPassportBookPage(m){
  if(passportBookPage==='profile')return typeof window.AKP_PREMIUM_PROFILE_PAGE==='function'?window.AKP_PREMIUM_PROFILE_PAGE(m):passportOverviewPage(m);
@@ -6951,6 +6954,6 @@ clientNotifications=function(s){const n=oldNotif(s);if(!mental(s?.client))return
 initAuth();
 </script>
   <script src="./akp-public-test-flow.js?v=akp-confirmation-20261030-v4"></script>
-  <script src="./contract-archive-secure.js?v=20261204-performance-v2"></script>
+  <script src="./contract-archive-secure.js?v=20261204-premium-sleep-v1"></script>
 </body>
 </html>

@@ -4,8 +4,8 @@
 (function(){
  'use strict';
  const sleepEligible=c=>
-   c?.current_pole==='Performance'&&c?.current_offer==='P3';
- const macroEligible=c=>(c?.current_pole==='Performance'&&c?.current_offer==='P3')||
+   isPerformancePremium(c?.current_pole,c?.current_offer);
+ const macroEligible=c=>(isPerformancePremium(c?.current_pole,c?.current_offer))||
    (c?.current_pole==='Forme & Santé'&&c?.current_offer==='Renforcé');
  const sleepDateValue=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  const sleepOpened=c=>sleepEligible(c)&&c?.status==='active'&&

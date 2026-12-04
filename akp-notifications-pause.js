@@ -391,7 +391,7 @@
       supa.from('tests').select('*').eq('client_id',id).order('performed_at',{ascending:false}),
       supa.from('cycles').select('*').eq('client_id',id).order('start_date',{ascending:false}).limit(1).maybeSingle(),
       supa.from('passport_events').select('*').eq('client_id',id).eq('client_visible',true).order('event_date',{ascending:false}),
-      (session.client.current_pole==='Performance'&&session.client.current_offer==='P3'||
+      (isPerformancePremium(session.client.current_pole,session.client.current_offer)||
        session.client.current_pole==='Forme & Santé'&&session.client.current_offer==='Renforcé')
         ?supa.rpc('my_published_macro_budget'):Promise.resolve({data:null,error:null})
     ]);

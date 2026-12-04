@@ -134,12 +134,12 @@
      '</div>';
  }
  function hasSleepDiary(c){
-   return c?.pole==='Performance'&&c?.offer==='P2';
+   return isPerformancePremium(c?.pole,c?.offer);
  }
  function toolKeys(c){
    const p=String(c?.pole||''),o=String(c?.offer||'').trim().toLowerCase();
    if(p==='Mental')return ['mental_session','mental_homework','mental_practice'];
-   if(p==='Performance'&&o==='p2')return ['macro_budget'];
+   if(isPerformancePremium(p,o))return ['macro_budget'];
    if(p==='Forme & Santé'&&o==='renforcé')return ['macro_budget'];
    // Aucun module mental dans les fiches Performance : toute préparation mentale
    // intégrée se traite dans les échanges/Optitrainer, pas dans un onglet séparé.
