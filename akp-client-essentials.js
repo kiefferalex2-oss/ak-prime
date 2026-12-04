@@ -109,9 +109,6 @@
      (item.pdf_path?'<button class="btn ghost" id="akDownloadMacro">Consulter les recommandations alimentaires (PDF)</button>':'')+
      '<div class="muted tiny" style="margin-top:8px">Repères journaliers individualisés · communiqués par ton coach AK PRIME.</div></div>';
  }
- window.AKP_RENDER_CLIENT_NUTRITION=s=>'<div class="client-main akWowFollowPage">'+
-   '<div class="client-page-head"><div><h2>Nutrition</h2></div></div>'+
-   macroPanel(s)+'</div>';
  function trainingLinksCard(s){
    const c=s.client||{},cfg=s.appSettings||{};
    const opti=safeOptitrainerLink(c.optitrainer_url||'');

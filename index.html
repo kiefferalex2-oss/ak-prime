@@ -4331,8 +4331,9 @@ async function enterClientPortal(user,profile){
  if(client.current_pole==='Mental'){const mentalRes=await supa.rpc('my_published_mental_tools');if(clientPortalState?.client?.id===client.id){clientPortalState.akMentalTools=mentalRes.data||[];clientPortalState.akMentalToolsError=mentalRes.error?.message||'';}}
 
  // Les rappels AK PRIME conduisent directement au bon onglet après connexion.
- const requestedSection=new URL(location.href).searchParams.get('client_section');
- clientPortalView=['suivi','nutrition','checkin','billing','passport','visios','avis','home','onboarding'].includes(requestedSection)?requestedSection:clientPortalView;
+ const sectionFromUrl=new URL(location.href).searchParams.get('client_section');
+ const requestedSection=sectionFromUrl==='nutrition'?'suivi':sectionFromUrl;
+ clientPortalView=['suivi','checkin','billing','passport','visios','avis','home','onboarding'].includes(requestedSection)?requestedSection:clientPortalView;
  
  clientVisioWeek=0;
  clientVisioDay='';
@@ -4368,7 +4369,6 @@ function clientReviewMenuEnabled(s){
 }
 function clientNavMarkup(){
  const items=[['home','⌂','Accueil'],['visios','◷','Mes visios'],['checkin','≋','Bilan'],['suivi','✦','Accompagnement'],['passport','◇','Passeport'],['billing','▣','Factures']];
- if(clientMacroEligible(clientPortalState?.client))items.splice(4,0,['nutrition','◈','Nutrition']);
  if(clientReviewMenuEnabled(clientPortalState))items.push(['avis','★','Mon avis']);
  const current=items.find(x=>x[0]===clientPortalView)||items[0];
  const top='<div class="client-nav">'+items.map(([k,icon,label])=>'<button type="button" class="clientNavBtn '+(clientPortalView===k?'on':'')+'" data-view="'+k+'"><span>'+icon+'</span>'+label+'</button>').join('')+'</div>';
@@ -4611,7 +4611,6 @@ async function akpSubmitClientReview(event){
 function renderClientPortal(){
  const s=clientPortalState,c=s.client;
  if(clientPortalView==='avis'&&!clientReviewMenuEnabled(s))clientPortalView='home';
- if(clientPortalView==='nutrition'&&!clientMacroEligible(c))clientPortalView='suivi';
  const nav=clientNavMarkup();
  let main='';
  if(clientPortalView==='passport'){
@@ -4620,8 +4619,6 @@ function renderClientPortal(){
    main=renderClientVisios(s);
  }else if(clientPortalView==='suivi'){
    main=renderClientSuivi(s);
- }else if(clientPortalView==='nutrition'){
-   main=window.AKP_RENDER_CLIENT_NUTRITION?.(s)||'<div class="client-main"><p>Chargement du budget nutritionnel…</p></div>';
  }else if(clientPortalView==='checkin'){
    main='<div class="client-main akWowCheckinPage"><div class="client-page-head"><div><h2>Ton bilan de la semaine.</h2>'+
      '<p>'+(c.current_pole==='Mental'?'Un rapide retour sur ton état mental, tes progrès et tes besoins pour la semaine prochaine.':'Un rapide retour sur ta semaine, tes difficultés et les changements à prévoir. Ce questionnaire complète le suivi des séances dans Optitrainer.')+'</p>'+
