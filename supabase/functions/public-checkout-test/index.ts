@@ -117,12 +117,23 @@ Deno.serve(async(req:Request)=>{
   const amount=paymentMode==="monthly"?quote.monthly_equivalent_cents:quote.total_cents;
   if(paymentMode==="monthly"&&quote.monthly_equivalent_cents*duration!==quote.total_cents)
     return reply({error:"Tarif incohérent"},503,cors);
-  const lookup="akp_"+offerCode+"_"+duration+"_"+paymentMode;
-  const prices=await stripe.prices.list({lookup_keys:[lookup],active:true,limit:1});
-  const price=prices.data[0];
-  if(!price||price.livemode||price.currency!=="eur"||price.unit_amount!==amount||
-    Boolean(price.recurring)!==(paymentMode==="monthly"))
-    return reply({error:"Prix Stripe TEST incohérent"},503,cors);
+  let lineItem:Stripe.Checkout.SessionCreateParams.LineItem;
+  if(offerCode==="performance_p2"){
+    // The test catalog is separate from the live Premium Stripe Prices.
+    lineItem={quantity:1,price_data:{
+      currency:"eur",unit_amount:amount,
+      product_data:{name:"AK PRIME — Performance Premium P2 (TEST)"},
+      ...(paymentMode==="monthly"?{recurring:{interval:"month"}}:{})
+    }};
+  }else{
+    const lookup="akp_"+offerCode+"_"+duration+"_"+paymentMode;
+    const prices=await stripe.prices.list({lookup_keys:[lookup],active:true,limit:1});
+    const price=prices.data[0];
+    if(!price||price.livemode||price.currency!=="eur"||price.unit_amount!==amount||
+      Boolean(price.recurring)!==(paymentMode==="monthly"))
+      return reply({error:"Prix Stripe TEST incohérent"},503,cors);
+    lineItem={price:price.id,quantity:1};
+  }
   const now=new Date().toISOString();
   const inserted=await admin.from("stripe_test_orders").insert({
     owner_user_id:pass.owner_user_id,offer_code:offerCode,commitment_months:duration,
@@ -159,7 +170,7 @@ Deno.serve(async(req:Request)=>{
       billing_address_collection:"required",customer_update:{address:"auto",name:"auto"},locale:"fr",
       success_url:"https://akprime.fr/?akp_test_return=success&ticket="+token+"&session_id={CHECKOUT_SESSION_ID}",
       cancel_url:"https://akprime.fr/?akp_test_return=cancelled&ticket="+token,
-      line_items:[{price:price.id,quantity:1}],
+      line_items:[lineItem],
       metadata:{akprime_order_id:inserted.data.id,environment:"test",payment_mode:paymentMode},
       ...(paymentMode==="monthly"?{subscription_data:{metadata:{akprime_order_id:inserted.data.id}}}:{
          invoice_creation:{
