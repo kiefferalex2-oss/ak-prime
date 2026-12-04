@@ -15,3 +15,8 @@
 
 /parcours-test.html
   X-Robots-Tag: noindex, nofollow
+
+/partenaire/*
+  Cache-Control: private, no-store, max-age=0
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: no-referrer
