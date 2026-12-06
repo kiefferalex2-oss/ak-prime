@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Performance P1 partenaire | AK PRIME</title>
+<title>Inscription partenaire | AK PRIME</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#eaf1f8;background:#101d2d;font:16px/1.5 system-ui,sans-serif}
 main{max-width:680px;margin:auto;padding:32px 20px 52px}img{width:160px;height:auto}
@@ -25,7 +25,7 @@ button:disabled{opacity:.6;cursor:default}#status{min-height:1.5em;color:#ffda99
 <body>
 <main>
 <a href="/" aria-label="Accueil AK PRIME"><img src="/assets/ak-prime-wordmark-white-gold.svg" alt="AK PRIME"></a>
-<h1>Performance P1 Classique</h1>
+<h1 id="offer-title">Inscription partenaire</h1>
 <p id="intro">Offre partenaire</p>
 <p id="status" role="status" aria-live="polite">Vérification du lien…</p>
 <form id="signup" hidden>
@@ -93,7 +93,8 @@ async function main(){
  }
  const quote=await request({action:'partner_quote'});
  sessionStorage.setItem(storageKey,token);
- document.getElementById('intro').textContent='Offre partenaire à '+money(quote.monthlyCents)+' par mois. Tu bénéficies de toutes les prestations de P1 Classique.';
+ document.getElementById('offer-title').textContent=quote.title;
+ document.getElementById('intro').textContent='Offre partenaire à '+money(quote.monthlyCents)+' par mois.'+(quote.monthlyVisios?' '+quote.monthlyVisios+' visios de suivi de 45 min par mois.':' Toutes les prestations de P1 Classique sont incluses.');
  const durationOptions=document.getElementById('durations');
  for(const [index,months] of quote.durations.entries()){
   const label=document.createElement('label');
@@ -114,7 +115,7 @@ async function main(){
   status.textContent='Ouverture de Stripe…';
   const fields=new FormData(form);
   try{
-   const checkout=await request({offerCode:'performance_p1',duration:Number(fields.get('duration')),
+   const checkout=await request({offerCode:quote.offerCode,duration:Number(fields.get('duration')),
     paymentMode:'monthly',startDate:start.value,fullName:fields.get('fullName'),email:fields.get('email'),
     acceptedTerms:fields.has('terms'),acceptedPrivacy:fields.has('terms'),healthConsent:fields.has('health'),
     earlyStart:early.checked,cgvVersion:'akprime-cgv-2026-11-27-mineurs'});

@@ -40,7 +40,9 @@ Deno.serve(async req=>{
   if(partnerSession||ev.type==="checkout.session.completed"||ev.type==="checkout.session.async_payment_succeeded"){
    const session=partnerSession||(object as Stripe.Checkout.Session);
    const deferred=session.metadata?.akprime_partner==="p1_deferred";
-   const firstMonthPaid=session.metadata?.akprime_partner==="p1_initial_paid";
+   const partnerMarker=session.metadata?.akprime_partner;
+   const mentalPartner=partnerMarker==="mental_sportif_initial_paid";
+   const firstMonthPaid=partnerMarker==="p1_initial_paid"||mentalPartner;
    if(deferred&&!partnerInvoice)return reply(200,"Partner subscription: awaiting first paid invoice");
    if(!deferred&&session.payment_status!=="paid")return reply(200,"Waiting for payment");
    if(partnerInvoice&&!deferred)throw Error("Missing deferred checkout marker");
@@ -62,8 +64,8 @@ Deno.serve(async req=>{
    const paidAmount=partnerInvoice?partnerInvoice.amount_paid:session.amount_total;
    const paidCurrency=partnerInvoice?partnerInvoice.currency:session.currency;
    if(paidAmount!==expected||paidCurrency!=="eur"||session.mode!==(order.payment_mode==="monthly"?"subscription":"payment"))throw Error("Amount or currency mismatch");
-   if((partnerInvoice||firstMonthPaid)&&(order.offer_code!=="performance_p1"||order.payment_mode!=="monthly"||
-     expected!==8000||order.total_cents!==expected*order.commitment_months||!order.requested_start_date||
+   if((partnerInvoice||firstMonthPaid)&&(order.offer_code!==(mentalPartner?"mental_sportif":"performance_p1")||order.payment_mode!=="monthly"||
+     expected!==(mentalPartner?10000:8000)||(mentalPartner&&order.partner_monthly_visios!==2)||order.total_cents!==expected*order.commitment_months||!order.requested_start_date||
      (partnerInvoice&&ident(partnerInvoice.customer)!==order.stripe_customer_id)))throw Error("Partner invoice mismatch");
    if(ident(session.customer)!==order.stripe_customer_id)throw Error("Customer mismatch");
    let subscriptionId:string|null=null,cancelAt:number|null=null;
@@ -73,7 +75,7 @@ Deno.serve(async req=>{
      const sub=await stripe.subscriptions.retrieve(subscriptionId);
      if(sub.livemode!==true||!["active","trialing"].includes(sub.status))throw Error("Subscription not active");
      const anchor=new Date((partnerInvoice||firstMonthPaid?sub.trial_end||0:sub.billing_cycle_anchor)*1000),target=new Date(anchor);
-     if(firstMonthPaid&&(!sub.trial_end||sub.metadata?.akprime_partner!=="p1_initial_paid"||
+     if(firstMonthPaid&&(!sub.trial_end||sub.metadata?.akprime_partner!==partnerMarker||
        sub.items.data.length!==1||sub.items.data[0]?.price.unit_amount!==expected||
        sub.items.data[0]?.price.currency!=="eur"||sub.items.data[0]?.price.recurring?.interval!=="month"))
       throw Error("Partner subscription terms mismatch");
