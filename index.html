@@ -5166,7 +5166,7 @@ function renderPublicSite(){
  '<div class="public-offer-group"><div class="public-offer-group-title"><div><h3>Performance & Réathlétisation</h3><p>Préparation physique ou retour progressif au sport après une blessure : deux niveaux de suivi adaptés à votre objectif.</p></div></div>'+
   '<div class="public-offers">'+
  publicOfferCard('Performance','P1','99','Classique','Une préparation physique individualisée avec suivi hebdomadaire.','Un suivi régulier avec autonomie entre les bilans.',['Programmation individualisée','Tests et retest à 6 semaines','Analyses vidéo illimitées','Suivi sRPE et bilan hebdomadaire','Hooper','Prise en compte du cycle menstruel','Adaptation hebdomadaire des charges et entraînements','Visio de 30 min toutes les deux semaines'],'Une préparation individualisée avec pilotage hebdomadaire.')+
- publicOfferCard('Performance','P2','199','Premium','Un accompagnement complet à la performance au quotidien.','Un suivi rapproché et réactif.',['Tout le contenu P1','Suivi quotidien de la disponibilité physique','Adaptation sous 48 h si nécessaire','Suivi approfondi du sommeil','Budget calorique et macronutriments','Séances de récupération individualisées','Visio de 30 min chaque semaine','Échanges prioritaires'],'Une adaptation plus réactive autour de tes échéances.',true)+
+ publicOfferCard('Performance','P2','199','Premium','Un accompagnement complet à la performance au quotidien.','Un suivi rapproché et réactif.',['Tout le contenu P1','Suivi quotidien de la disponibilité physique','Adaptation sous 48 h si nécessaire','Suivi approfondi du sommeil','Budget calorique et macronutriments','Séances de récupération individualisées','Visio de 30 min chaque semaine','Échanges prioritaires','1 séance de préparation mentale en visio par mois + fiche récap'],'Une adaptation plus réactive autour de tes échéances.',true)+
  '</div></div>'+
  '<div class="public-offer-group"><div class="public-offer-group-title"><div><h3>Forme & Santé</h3><p>Deux niveaux de suivi selon le degré d’adaptation souhaité.</p></div></div>'+
   '<div class="public-offers">'+
@@ -5372,7 +5372,7 @@ function openPublicPoleDetails(key){
    work:['Programmation de la force et des qualités neuromusculaires','Planification des charges et organisation des cycles d’entraînement','Tests de terrain réalisables à distance : force estimée, saut, vitesse, changements de direction, VMA/VMI selon le contexte','Analyse vidéo des mouvements et suivi de charge interne (sRPE)','Suivi de l’état de forme, de la récupération et du sommeil selon la formule','Repères nutritionnels personnalisés : estimation des besoins énergétiques et répartition des macronutriments selon la formule','Prise en compte du cycle menstruel et des symptômes rapportés pour guider les ajustements réguliers selon la formule'], 
    flow:[['01','Évaluer','Questionnaire, contexte sportif et tests réalisables à distance.'],['02','Planifier','Construire le cycle selon sport, calendrier et contraintes.'],['03','Suivre','sRPE, retours et Hooper dans les deux offres.'],['04','Adapter','Du suivi hebdomadaire en P1 au pilotage sous 48 h en P2.']],
    note:'Les tests et outils sont choisis en fonction du sport, du matériel et des conditions de réalisation à distance. La réathlétisation intervient en complément de la prise en charge médicale ou kinésithérapique lorsque celle-ci est nécessaire.',
-   offers:[['Performance','P1',99,'Programme + sRPE + Hooper + cycle + vidéo illimitée + visio toutes les deux semaines.',false],['Performance','P2',199,'P1 + suivi quotidien + sommeil + macros + ajustement sous 48 h + récupération dédiée + visio hebdomadaire.',true]]
+   offers:[['Performance','P1',99,'Programme + sRPE + Hooper + cycle + vidéo illimitée + visio toutes les deux semaines.',false],['Performance','P2',199,'P1 + suivi quotidien + sommeil + macros + ajustement sous 48 h + récupération dédiée + visio hebdomadaire + 1 séance de prépa mentale par mois.',true]]
   },
   forme:{
    label:'PÔLE FORME & SANTÉ',title:'Forme & Santé',
@@ -5865,10 +5865,10 @@ function akOfferCardDifferences(pole,name){
    }
   },
   'performance':{
-    labels:['Analyse vidéo','Visios','Adaptation de charge','Suivi de la forme','Récupération','Nutrition'],
+    labels:['Analyse vidéo','Visios','Adaptation de charge','Suivi de la forme','Récupération','Nutrition','Préparation mentale'],
     offers:{
-     p1:[['Illimitées'],['30 min toutes les deux semaines'],['Chaque semaine'],['Suivi hebdomadaire','Effort ressenti, fatigue et cycle menstruel si pertinent'],['Gestion hebdomadaire'],['Non incluse']],
-     p2:[['Illimitées'],['30 min chaque semaine'],['Sous 48 h si besoin'],['Suivi quotidien','Fatigue, récupération et agenda du sommeil'],['Séances dédiées'],['Budget kcal + macros']]
+     p1:[['Illimitées'],['30 min toutes les deux semaines'],['Chaque semaine'],['Suivi hebdomadaire','Effort ressenti, fatigue et cycle menstruel si pertinent'],['Gestion hebdomadaire'],['Non incluse'],['Non incluse']],
+     p2:[['Illimitées'],['30 min chaque semaine'],['Sous 48 h si besoin'],['Suivi quotidien','Fatigue, récupération et agenda du sommeil'],['Séances dédiées'],['Budget kcal + macros'],['1 séance visio par mois','Stratégies du quotidien + fiche récap']]
     }
   },
   'mental':{
