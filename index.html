@@ -6002,7 +6002,8 @@ function akOfferComparisonData(pole){
     ['Sommeil',no(),yes('Agenda détaillé')],
     ['Nutrition',no(),yes('Budget kcal + macros')],
     ['Récupération',yes('Gestion hebdomadaire'),yes('Séances dédiées si besoin')],
-    ['Échanges',yes('Standard'),yes('Prioritaires')]
+    ['Échanges',yes('Standard'),yes('Prioritaires')],
+    ['Préparation mentale',no(),yes('1 séance visio / mois','Stratégies + fiche récap')]
    ]
  };
  if(pole==='Forme & Santé')return {
@@ -6140,7 +6141,7 @@ function performanceOfferLanding(name,price){
   },
   P2:{
    promise:'Charge d’entraînement ajustée sous 48 h si la fatigue, le sommeil ou le contexte de compétition le nécessitent, avec agenda de sommeil et récupération dédiée si besoin.',
-   kpis:[['Charge','Ajustement sous 48 h si nécessaire'],['Sommeil','Agenda détaillé'],['Nutrition','Budget kcal et macros'],['Visios','1 × 30 min / semaine']],
+   kpis:[['Charge','Ajustement sous 48 h si nécessaire'],['Sommeil','Agenda détaillé'],['Nutrition','Budget kcal et macros'],['Visios','1 × 30 min / semaine'],['Mental','1 séance / mois']],
    week:[
     ['01','Tu renseignes','Charge, état de forme, sommeil et contexte réel de la semaine.'],
     ['02','Je surveille les signaux utiles','Fatigue, sommeil, compétition, déplacements et récupération sont lus chaque jour.'],
