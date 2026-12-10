@@ -1930,6 +1930,7 @@ table{background:#fff}th{background:#f7f9fb;color:#7b8797;font-size:10px;font-we
  }
  .public-site .public-mobile-menu-glyph{color:#e5ba77;font-size:19px;font-weight:600;line-height:1}
  .public-site .public-mobile-toggle[aria-expanded="true"]{background:#233a50;border-color:#d3ab62}
+ body.akp-menu-open .akp-sticky-bilan,body:has(#publicMobileToggle[aria-expanded="true"]) .akp-sticky-bilan{display:none!important}
  .public-site .public-mobile-toggle:focus-visible,
  .public-site .public-mobile-panel a:focus-visible,
  .public-site .public-mobile-login:focus-visible{outline:3px solid #e3b772;outline-offset:3px}
@@ -6439,6 +6440,7 @@ function bindPublicSite(){
  const closeMobileMenu=()=>{
   if(!menuButton||!menuPanel)return;
   menuPanel.hidden=true;
+  document.body.classList.remove('akp-menu-open');
   menuButton.setAttribute('aria-expanded','false');
   menuButton.setAttribute('aria-label','Ouvrir le menu de navigation');
   const glyph=menuButton.querySelector('.public-mobile-menu-glyph');
@@ -6452,6 +6454,7 @@ function bindPublicSite(){
   menuButton.addEventListener('click',()=>{
    const willOpen=menuPanel.hidden;
    menuPanel.hidden=!willOpen;
+   document.body.classList.toggle('akp-menu-open',willOpen);
    menuButton.setAttribute('aria-expanded',willOpen?'true':'false');
    menuButton.setAttribute('aria-label',willOpen?'Fermer le menu de navigation':'Ouvrir le menu de navigation');
    const glyph=menuButton.querySelector('.public-mobile-menu-glyph');
