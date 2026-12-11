@@ -59,7 +59,9 @@
  const client=window.supabase.createClient(
    'https://gptvgldboqarfklorjip.supabase.co',
    'sb_publishable_wvFEmkJCeJxDw8HhTmipaw_z2J9a8sx',
-   {auth:{detectSessionInUrl:true}}
+   // Session gardée en mémoire seulement : quitter la page sans enregistrer
+   // le mot de passe ne laisse personne connecté à l'espace client.
+   {auth:{detectSessionInUrl:true,persistSession:false}}
  );
  function message(text,kind=''){
    const node=byId('msg');node.textContent=text;
