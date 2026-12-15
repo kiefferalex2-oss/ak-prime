@@ -211,12 +211,9 @@
  onboarding=compactOnboarding;
  const oldTestManager=passportCoachTestManager;
  passportCoachTestManager=function(c){
-   if(c.pole==='Mental')
-     return '<div class="card panel no-print"><h3>Bilans de préparation mentale</h3>'+
-       '<p class="muted tiny">Les évaluations mentales sont spécifiques à l’accompagnement. '+
-       'Aucune batterie CMJ, sprint ou 6RM n’est imposée ici.</p>'+
-       '<button class="btn ghost small akNewAssessment">Planifier un bilan de fin de cycle</button></div>'+
-       plannedPanel(c);
+   // Prépa mentale : on garde le bloc « Autoévaluations mentales & échéances »
+   // (planification 0-10 + détail question par question), qui gère aussi les fins de cycle.
+   if(c.pole==='Mental')return oldTestManager(c);
    const results=(c.tests||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
    const byPhase=['initial','retest','cycle_end','unclassified'].map(phase=>{
      const arr=results.filter(x=>(x.assessmentPhase||'unclassified')===phase);
