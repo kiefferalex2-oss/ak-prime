@@ -59,6 +59,13 @@ const EXTRA={
 EXTRA.performance_p3=EXTRA.performance_p2;
 // Question commune aux sept formules : la demande du client ne modifie pas
 // automatiquement la date contractuelle, qui doit être confirmée par le coach.
+// Date du jour en Europe/Paris : le serveur valide les créneaux et les dates
+// dans ce fuseau. Un client à l'étranger (ex. Martinique) aurait sinon une
+// date locale en retard et ne verrait aucun créneau le soir.
+function akParisDateISO(){
+ try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
+ catch(e){return localDateISO()}
+}
 const START_QUESTION=q('preferred_start_date',
  'À quelle date souhaites-tu commencer ton accompagnement ?',
  'date',true,'Démarrage');
@@ -175,7 +182,7 @@ function initialVisioMarkup(s){
 }
 async function reloadInitialVisioSlots(s,button){
  if(button)button.disabled=true;
- const from=localDateISO(),until=new Date(Date.parse(from+'T12:00:00Z')+20*86400000).toISOString().slice(0,10);
+ const from=akParisDateISO(),until=new Date(Date.parse(from+'T12:00:00Z')+20*86400000).toISOString().slice(0,10);
  const {data,error}=await supa.rpc('get_my_initial_visio_slots',{p_from:from,p_to:until});
  if(clientPortalState!==s)return;
  s.akInitialSlots=data||[];
@@ -290,7 +297,7 @@ function standalone(s){
  // sans écraser une préférence enregistrée dans un brouillon existant.
  const stored=s.response?.answers||{};
  const dateFromOrder=/^\d{4}-\d{2}-\d{2}$/.test(c.start_date||'') &&
-   c.start_date>=localDateISO()?c.start_date:'';
+   c.start_date>=akParisDateISO()?c.start_date:'';
  const answers={...stored,preferred_start_date:stored.preferred_start_date??dateFromOrder};
  const html='<div class="akIntroPage"><div class="akIntroLayout">'+
   '<div class="akIntroTop"><div class="akIntroBrand">AK PRIME <span style="font-size:10px;color:#8798a8">/ QUESTIONNAIRE INITIAL</span></div>'+
@@ -341,11 +348,23 @@ function standalone(s){
  document.getElementById('submitQuestionnaire')?.addEventListener('click',()=>saveClientQuestionnaire('submitted'));
  const startPicker=document.querySelector('[data-key="preferred_start_date"]');
  if(startPicker){
-   const today=localDateISO();
+   const today=akParisDateISO();
    const maxDate=new Date(Date.parse(today+'T12:00:00Z')+120*86400000).toISOString().slice(0,10);
    startPicker.min=today;
    startPicker.max=maxDate;
    startPicker.setAttribute('aria-label','Date de début souhaitée pour mon accompagnement');
+   // Safari iOS ignore min/max dans son sélecteur : on refuse la date dès la saisie.
+   const checkStart=()=>{
+     const v=startPicker.value;
+     if(v&&(v<today||v>maxDate)){
+       startPicker.value='';
+       alert(v<today?'Cette date est déjà passée. Choisis une date à partir d’aujourd’hui.':'Choisis une date dans les 120 prochains jours.');
+     }
+   };
+   startPicker.addEventListener('change',checkStart);
+   startPicker.addEventListener('blur',checkStart);
+   // Brouillon avec une date passée : on vide le champ sans message.
+   if(startPicker.value&&(startPicker.value<today||startPicker.value>maxDate))startPicker.value='';
  }
  document.querySelectorAll('[data-ak-legal]').forEach(b=>b.onclick=()=>openPublicLegal(b.dataset.akLegal));
 }
@@ -373,7 +392,7 @@ async function prepareInitial(s){
  if(error){console.error('Questionnaire initial :',error);s.akInitialError=error.message;return}
  s.response=data||null;
  s.akInitialReady=true;
- const from=localDateISO(),until=new Date(Date.parse(from+'T12:00:00Z')+20*86400000).toISOString().slice(0,10);
+ const from=akParisDateISO(),until=new Date(Date.parse(from+'T12:00:00Z')+20*86400000).toISOString().slice(0,10);
  const [initialSlots,initialOnboarding]=await Promise.all([
   supa.rpc('get_my_initial_visio_slots',{p_from:from,p_to:until}),
   supa.from('onboarding').select('visio_completed_at').eq('client_id',s.client.id).maybeSingle()
@@ -415,7 +434,7 @@ saveClientQuestionnaire=async function(...args){
  // Validation explicite de la plage des dates, au-delà du simple champ obligatoire.
  if(wasSubmitting&&clientPortalState?.akInitialReady){
    const el=document.querySelector('[data-key="preferred_start_date"]');
-   const date=el?.value||'',today=localDateISO();
+   const date=el?.value||'',today=akParisDateISO();
    const upper=new Date(Date.parse(today+'T12:00:00Z')+120*86400000).toISOString().slice(0,10);
    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<today||date>upper){
      alert('Choisis une date de début comprise entre aujourd’hui et les 120 prochains jours.');
