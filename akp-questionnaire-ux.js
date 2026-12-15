@@ -179,8 +179,29 @@
   }else{
    root.querySelector('.grid31')?.remove();
   }
+  // Questionnaire rempli mais resté en brouillon (envoi client bloqué) :
+  // le coach peut le valider lui-même pour que l'onboarding avance.
+  if(c.questionnaireStatus==='draft'&&c.questionnaireResponseId&&Object.keys(c.questionnaire||{}).length&&
+     ['owner','coach'].includes(authProfile?.role)){
+   const box=document.createElement('div');
+   box.className='alert';box.style.marginBottom='13px';
+   box.innerHTML='<strong>Questionnaire rempli mais non envoyé par le client.</strong>'+
+    '<div class="tiny" style="margin:4px 0 9px">Les réponses sont enregistrées. Valide-le si tu as tout ce qu’il te faut : l’onboarding passera à l’étape suivante.</div>'+
+    '<button type="button" class="btn primary small akCoachValidateQuestionnaire" data-id="'+esc(c.questionnaireResponseId)+'">Valider le questionnaire reçu</button>';
+   root.prepend(box);
+  }
   return root.innerHTML;
  };
+ document.addEventListener('click',async event=>{
+  const btn=event.target.closest?.('.akCoachValidateQuestionnaire');
+  if(!btn)return;
+  event.preventDefault();
+  if(!confirm('Valider ce questionnaire à la place du client ? Les réponses ne seront plus modifiables par le client.'))return;
+  btn.disabled=true;
+  const {error}=await supa.from('questionnaire_responses').update({status:'submitted'}).eq('id',btn.dataset.id);
+  if(error){btn.disabled=false;return alert('Validation impossible : '+error.message);}
+  await loadSupabaseData();render();toast('Questionnaire validé, onboarding mis à jour.');
+ });
  const previousClientTab=clientTab;
  clientTab=function(c){
   const body=previousClientTab(c);
