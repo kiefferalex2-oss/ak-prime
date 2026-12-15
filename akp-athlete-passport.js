@@ -42,6 +42,7 @@
    ['motivation_drop','Baisse de motivation (1 = aucune · 10 = très importante)']
   ],
   mental_context:[
+   ['sport','Sport / discipline'],['level','Niveau / championnat'],['club','Club / structure'],
    ['birth_date','Date de naissance'],['context','Contexte de la préparation mentale'],
    ['mental_sport_event','Situation sportive la plus difficile'],['mental_private_context','Situation du quotidien à travailler'],
    ['difficult_situations','Situations difficiles'],['duration','Depuis quand'],['impact','Conséquences ressenties'],

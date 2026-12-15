@@ -51,6 +51,8 @@ const EXTRA={
   q('mental_private_tools','As-tu déjà essayé des exercices de respiration, visualisation ou recentrage ?','textarea',false,'Préparation mentale'),
   q('mental_private_practice','Combien de temps pourrais-tu consacrer aux exercices entre deux rendez-vous ?','select',true,'Organisation',{options:['5 minutes','10 minutes','15 à 20 minutes','À définir']})],
  mental_sportif:[
+  q('sport','Quel sport pratiques-tu ?','text',true,'Profil sportif'),
+  q('level','À quel niveau / dans quel championnat joues-tu ?','text',false,'Profil sportif'),
   q('mental_sport_event','Quelle situation sportive te met le plus en difficulté (compétition, sélection, entraînement…) ?','textarea',true,'Préparation mentale'),
   q('mental_sport_prestart','Que fais-tu mentalement avant une rencontre ou une performance importante ?','textarea',false,'Préparation mentale'),
   q('mental_sport_routine','As-tu déjà une routine de performance ou de retour au calme ?','textarea',false,'Préparation mentale'),
