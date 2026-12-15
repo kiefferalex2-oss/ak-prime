@@ -1,0 +1,3 @@
+-- Appliquée via MCP le 15/12/2026 : submit_mental_assessment accepte les clients
+-- au statut 'onboarding' (autoévaluations initiales avant passage en actif).
+-- Voir la définition complète en base (public.submit_mental_assessment).
