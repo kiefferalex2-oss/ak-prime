@@ -39,8 +39,8 @@
    ['duration','Depuis quand'],['impact','Conséquences ressenties'],
    ['previous_mental_prep','Techniques déjà utilisées'],
    ['other_mental_aspects','Autres compétences à développer'],
-   ['lack_confidence','Confiance'],['focus_difficulty','Attention / concentration'],
-   ['stress_emotions','Stress et émotions'],['motivation_drop','Motivation'],
+   ['lack_confidence','Manque de confiance (1 = pas du tout · 10 = énormément)'],['focus_difficulty','Difficultés de concentration (1 = aucune · 10 = très fortes)'],
+   ['stress_emotions','Difficultés stress / émotions (1 = aucune · 10 = très fortes)'],['motivation_drop','Baisse de motivation (1 = aucune · 10 = très importante)'],
    ['health_professional','Suivi éventuel par un professionnel'],
    ['mental_tools','Routines et techniques efficaces (coach)']
   ]
