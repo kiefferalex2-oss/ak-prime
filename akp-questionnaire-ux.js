@@ -55,7 +55,9 @@
   health_professional:'Santé & précautions',
   main_goal:'Objectifs & échéances',goal_detail:'Objectifs & échéances',deadline:'Objectifs & échéances',
   expectations:'Objectifs & échéances',mental_sport_calendar:'Objectifs & échéances',
-  other_info:'Autres réponses',consent:'Consentement & informations'
+  other_info:'Autres réponses',consent:'Consentement & informations',
+  ak_cgv_ack:'Consentement & informations',ak_privacy_ack:'Consentement & informations',ak_health_ack:'Consentement & informations',
+  preferred_start_date:'Objectifs & échéances'
  };
  const KEY_ORDER=['lack_confidence','focus_difficulty','stress_emotions','motivation_drop',
   'context','difficult_situations','mental_sport_event','mental_private_context','duration','impact','other_mental_aspects',
@@ -86,7 +88,8 @@
    const shown=displayAnswer(c.questionnaire[key]);
    byGroup.get(name).push({key,label,value:name==='Préparation mentale · Notes sur 10'&&/^\d+$/.test(shown)?shown+' / 10':shown});
   }
-  const order=[...groups.map(g=>g[0]),'Autres réponses'];
+  // Les cases cochées (consentements) passent toujours tout en bas.
+  const order=[...groups.map(g=>g[0]).filter(n=>n!=='Consentement & informations'),'Autres réponses','Consentement & informations'];
   const cats=order.filter(name=>byGroup.has(name));
   for(const list of byGroup.values())list.sort((x,y)=>keyRank(x.key)-keyRank(y.key));
   const accordions=cats.map(group=>{
