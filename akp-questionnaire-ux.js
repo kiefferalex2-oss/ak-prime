@@ -30,6 +30,9 @@
   ['Nutrition',/nutrition|repas|apports?|calori|macros?|alimenta|p\d_nutrition|fs_renforce_food|fs_renforce_weight/],
   ['Sommeil & récupération',/sommeil|sleep|fatigue|récupération|recuperation|energy|énergie|wake/],
   ['Profil & coordonnées',/nom|pr[eé]nom|adresse|e.?mail|t[eé]l[eé]phone|naissance|contact|ville|profession/],
+  ['Préparation mentale · Notes sur 10',/(?!)/],
+  ['Préparation mentale · Difficultés & contexte',/(?!)/],
+  ['Préparation mentale · Expérience & routines',/(?!)/],
   ['Pratique sportive',/club|structure|sport|niveau|poste|discipline|comp[eé]tition|entra[iî]nement|saison|[eé]quipe|experience|exp[eé]rience/],
   ['Objectifs & échéances',/objectif|motivation|projet|[eé]ch[eé]ance|date importante|attente|performance recherch[eé]e|preferred_start_date|d[eé]but d.accompagnement/],
   ['Disponibilités & matériel',/disponibilit|horaire|mat[eé]riel|installation|[eé]quipement|salle|organisation|fr[eé]quence|cr[eé]neau/],
@@ -37,7 +40,30 @@
   ['Consentement & informations',/consentement|confirmation|rgpd|autorisation|r[eè]gle|condition|donn[eé]es personnelles/]
  ];
  const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ // Rubriques fixes par clé (prioritaires sur la détection par mots-clés),
+ // pour que les échelles et les réponses mentales ne soient plus éparpillées.
+ const KEY_GROUPS={
+  lack_confidence:'Préparation mentale · Notes sur 10',focus_difficulty:'Préparation mentale · Notes sur 10',
+  stress_emotions:'Préparation mentale · Notes sur 10',motivation_drop:'Préparation mentale · Notes sur 10',
+  context:'Préparation mentale · Difficultés & contexte',difficult_situations:'Préparation mentale · Difficultés & contexte',
+  duration:'Préparation mentale · Difficultés & contexte',impact:'Préparation mentale · Difficultés & contexte',
+  other_mental_aspects:'Préparation mentale · Difficultés & contexte',
+  mental_sport_event:'Préparation mentale · Difficultés & contexte',mental_private_context:'Préparation mentale · Difficultés & contexte',
+  previous_mental_prep:'Préparation mentale · Expérience & routines',mental_private_tools:'Préparation mentale · Expérience & routines',
+  mental_sport_prestart:'Préparation mentale · Expérience & routines',mental_sport_routine:'Préparation mentale · Expérience & routines',
+  mental_private_practice:'Préparation mentale · Expérience & routines',
+  health_professional:'Santé & précautions',
+  main_goal:'Objectifs & échéances',goal_detail:'Objectifs & échéances',deadline:'Objectifs & échéances',
+  expectations:'Objectifs & échéances',mental_sport_calendar:'Objectifs & échéances',
+  other_info:'Autres réponses',consent:'Consentement & informations'
+ };
+ const KEY_ORDER=['lack_confidence','focus_difficulty','stress_emotions','motivation_drop',
+  'context','difficult_situations','mental_sport_event','mental_private_context','duration','impact','other_mental_aspects',
+  'previous_mental_prep','mental_private_tools','mental_sport_prestart','mental_sport_routine','mental_private_practice',
+  'main_goal','goal_detail','deadline','mental_sport_calendar','expectations'];
+ const keyRank=k=>{const i=KEY_ORDER.indexOf(k);return i<0?999:i;};
  const classify=(key,label)=>{
+  if(KEY_GROUPS[key])return KEY_GROUPS[key];
   const t=norm(key+' '+label);
   for(const [name,re] of groups){if(re.test(t))return name;}
   return 'Autres réponses';
@@ -61,6 +87,7 @@
   }
   const order=[...groups.map(g=>g[0]),'Autres réponses'];
   const cats=order.filter(name=>byGroup.has(name));
+  for(const list of byGroup.values())list.sort((x,y)=>keyRank(x.key)-keyRank(y.key));
   const accordions=cats.map(group=>{
    const questions=byGroup.get(group);
    const count=questions.filter(x=>c.deep?.[x.key]).length;
