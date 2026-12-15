@@ -83,7 +83,8 @@
   for(const key of qs){
    const label=questionLabel(key)||key,name=classify(key,label);
    if(!byGroup.has(name))byGroup.set(name,[]);
-   byGroup.get(name).push({key,label,value:displayAnswer(c.questionnaire[key])});
+   const shown=displayAnswer(c.questionnaire[key]);
+   byGroup.get(name).push({key,label,value:name==='Préparation mentale · Notes sur 10'&&/^\d+$/.test(shown)?shown+' / 10':shown});
   }
   const order=[...groups.map(g=>g[0]),'Autres réponses'];
   const cats=order.filter(name=>byGroup.has(name));

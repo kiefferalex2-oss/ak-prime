@@ -15,7 +15,8 @@
   ],
   goals:[
    ['main_goal','Objectif principal'],['goal_detail','Objectif détaillé'],['deadline','Échéance / compétition'],
-   ['expectations','Attentes vis-à-vis du suivi']
+   ['expectations','Attentes vis-à-vis du suivi'],
+   ['mental_sport_calendar','Échéances sportives à venir'],['preferred_start_date','Date de début souhaitée']
   ],
   safety:[
    ['injury_history','Antécédents de blessures / opérations'],
@@ -34,19 +35,28 @@
    ['training_place','Lieu de pratique'],['equipment','Matériel disponible'],
    ['life_constraints','Contraintes de vie'],['other_info','Autres éléments à connaître']
   ],
-  mental:[
-   ['birth_date','Date de naissance'],['context','Contexte de la préparation mentale'],['difficult_situations','Situations difficiles'],
-   ['duration','Depuis quand'],['impact','Conséquences ressenties'],
-   ['previous_mental_prep','Techniques déjà utilisées'],
-   ['other_mental_aspects','Autres compétences à développer'],
-   ['lack_confidence','Manque de confiance (1 = pas du tout · 10 = énormément)'],['focus_difficulty','Difficultés de concentration (1 = aucune · 10 = très fortes)'],
-   ['stress_emotions','Difficultés stress / émotions (1 = aucune · 10 = très fortes)'],['motivation_drop','Baisse de motivation (1 = aucune · 10 = très importante)'],
+  mental_scores:[
+   ['lack_confidence','Manque de confiance (1 = pas du tout · 10 = énormément)'],
+   ['focus_difficulty','Difficultés de concentration (1 = aucune · 10 = très fortes)'],
+   ['stress_emotions','Difficultés stress / émotions (1 = aucune · 10 = très fortes)'],
+   ['motivation_drop','Baisse de motivation (1 = aucune · 10 = très importante)']
+  ],
+  mental_context:[
+   ['birth_date','Date de naissance'],['context','Contexte de la préparation mentale'],
+   ['mental_sport_event','Situation sportive la plus difficile'],['mental_private_context','Situation du quotidien à travailler'],
+   ['difficult_situations','Situations difficiles'],['duration','Depuis quand'],['impact','Conséquences ressenties'],
+   ['other_mental_aspects','Autres compétences à développer']
+  ],
+  mental_experience:[
+   ['previous_mental_prep','Techniques déjà utilisées'],['mental_private_tools','Exercices déjà essayés'],
+   ['mental_sport_prestart','Ce qu’il fait mentalement avant une performance'],['mental_sport_routine','Routine de performance / retour au calme'],
+   ['mental_private_practice','Temps disponible pour les exercices'],
    ['health_professional','Suivi éventuel par un professionnel'],
    ['mental_tools','Routines et techniques efficaces (coach)']
   ]
  };
  const titles={practice:'Profil & pratique sportive',goals:'Objectifs & échéances',safety:'Antécédents, gênes & précautions',
-  exercise:'Préférences, exercices & tolérance',life:'Organisation & environnement',mental:'Préparation mentale'};
+  exercise:'Préférences, exercices & tolérance',life:'Organisation & environnement',mental_scores:'Préparation mentale · Notes sur 10',mental_context:'Préparation mentale · Difficultés & contexte',mental_experience:'Préparation mentale · Expérience & routines'};
  const styles=document.createElement('style');
  styles.textContent=[
   '.akProfHead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px}',
@@ -88,7 +98,7 @@
  }
  function groups(m){
   const r=rights(m);
-  return r.mental?['goals','mental','life']:['practice','goals','safety','exercise','life'];
+  return r.mental?['mental_scores','mental_context','mental_experience','goals','life']:['practice','goals','safety','exercise','life'];
  }
  function rawAnswers(m){return m.akProfileAnswers||{};}
  function automatic(m,key){
@@ -218,7 +228,7 @@
    editButton(m,'sleep','Référence / observations sommeil'));
  }
  function otherQuestionnaire(m){
-  const q=rawAnswers(m),exclude=new Set(['full_name','birth_date','email','phone','legal_guardian','consent']);
+  const q=rawAnswers(m),exclude=new Set(['full_name','birth_date','email','phone','legal_guardian','consent','ak_cgv_ack','ak_privacy_ack','ak_health_ack']);
   const listed=new Set(groups(m).flatMap(x=>fields[x].map(r=>r[0])));
   const rows=Object.entries(q).filter(([k,v])=>!exclude.has(k)&&!listed.has(k)&&text(v));
   if(!rows.length)return '';
@@ -235,7 +245,7 @@
    (m.akPassportRole==='coach'?'<button class="btn primary small akProfAction" data-action="profile">Modifier / compléter la fiche</button>':'')+
    '</div>';
   const cards=g.map(group=>{
-   const rows=fields[group].map(([k,l])=>line(l,effective(m,k))).filter(Boolean).join('');
+   const rows=fields[group].map(([k,l])=>{const v=effective(m,k);return line(l,group==='mental_scores'&&/^\d+$/.test(v)?v+' / 10':v);}).filter(Boolean).join('');
    return panel(titles[group],rows);
   }).join('');
   const full='<div class="akProfGrid">'+cards+'</div>'+otherQuestionnaire(m);
