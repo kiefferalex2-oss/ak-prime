@@ -19,6 +19,8 @@
  const taskRows=id=>(db.visioTasks||[]).filter(t=>t.client_id===id)
   .sort((a,b)=>Number(a.status==='done')-Number(b.status==='done')||String(a.due_date||'9999').localeCompare(String(b.due_date||'9999')));
  const dayParis=v=>v?new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(v)):localDateISO();
+ const pendingFocus=new Map();
+ const saveTimers=new Map();
  const oldLoad=loadSupabaseData;
  loadSupabaseData=async function(...args){
   const value=await oldLoad.apply(this,args);
@@ -31,7 +33,7 @@
   const failure=rs.find(x=>x.error)?.error;
   if(failure)throw Error('Chargement des notes : '+failure.message);
   const byClient=new Map((rs[0].data||[]).map(x=>[x.client_id,x.focus_comments||{}]));
-  (db.clients||[]).forEach(c=>{c.focusComments=byClient.get(c.id)||{}});
+  (db.clients||[]).forEach(c=>{c.focusComments={...(byClient.get(c.id)||{}),...(pendingFocus.get(c.id)||{})}});
   db.visioNotebook=rs[1].data||[];db.visioTasks=rs[2].data||[];
   return value;
  };
@@ -200,13 +202,55 @@
    closeModal();await loadSupabaseData();render();toast('Action enregistrée.');
   };
  }
- async function saveFocus(c,element){
-  const comments=Object.fromEntries(Object.entries(c.focusComments||{}).filter(([k,v])=>typeof v==='string'&&v.trim()));
-  if(element)element.textContent='Enregistrement…';
-  const {error}=await supa.from('client_workspace').upsert({client_id:c.id,focus_comments:comments},{onConflict:'client_id'});
-  if(error){if(element)element.textContent='Erreur : '+error.message;else alert(error.message);return;}
-  if(element)element.textContent='Enregistré';else toast('Commentaires enregistrés.');
+ // Modifications non encore enregistrées, par client puis par question.
+ // Elles survivent à un rechargement des données et ne sont jamais écrasées.
+ const statusOf=el=>el?.closest?.('.akFocusItem,.akQQuestionInput,.akQAnswer')?.querySelector('.akFocusStatus')||null;
+ function setStatus(el,text){const s=statusOf(el);if(s)s.textContent=text;}
+ function rememberFocus(c,key,value){
+  c.focusComments=c.focusComments||{};c.focusComments[key]=value;
+  if(!pendingFocus.has(c.id))pendingFocus.set(c.id,{});
+  pendingFocus.get(c.id)[key]=value;
  }
+ function refreshFlagPreview(c){
+  // Met à jour l'aperçu « Questions préparées » du panneau de droite.
+  document.querySelectorAll('.akQFlag').forEach(box=>{
+   const key=box.querySelector('.akQJump')?.dataset.key,small=box.querySelector('.akQSmall');
+   if(!key||!small)return;
+   const txt=String(c.focusComments?.[key]||'').trim();
+   small.textContent=txt?'Questions préparées : '+txt.slice(0,130)+(txt.length>130?'…':''):'Questions à rédiger';
+  });
+ }
+ async function saveFocus(c,element){
+  const edits={...(pendingFocus.get(c.id)||{})};
+  if(element)setStatus(element,'Enregistrement…');
+  // Relit la version serveur puis applique seulement les questions modifiées :
+  // un commentaire déjà enregistré ne peut plus être effacé par erreur.
+  const cur=await supa.from('client_workspace').select('focus_comments').eq('client_id',c.id).maybeSingle();
+  if(cur.error){if(element)setStatus(element,'Erreur : '+cur.error.message);else alert(cur.error.message);return false;}
+  const comments={...(cur.data?.focus_comments||{})};
+  const source=Object.keys(edits).length?edits:(c.focusComments||{});
+  for(const [k,v] of Object.entries(source)){
+   if(typeof v==='string'&&v.trim())comments[k]=v;else delete comments[k];
+  }
+  const {error}=await supa.from('client_workspace').upsert({client_id:c.id,focus_comments:comments},{onConflict:'client_id'});
+  if(error){if(element)setStatus(element,'Erreur : '+error.message);else alert(error.message);return false;}
+  const still=pendingFocus.get(c.id)||{};
+  for(const [k,v] of Object.entries(edits))if(still[k]===v)delete still[k];
+  if(!Object.keys(still).length)pendingFocus.delete(c.id);
+  const fresh=currentClient();
+  if(fresh&&fresh.id===c.id){fresh.focusComments={...comments,...(pendingFocus.get(c.id)||{})};refreshFlagPreview(fresh);}
+  if(element)setStatus(element,'Enregistré ✓');else toast('Commentaires enregistrés.');
+  return true;
+ }
+ function scheduleSave(c,el){
+  clearTimeout(saveTimers.get(c.id));
+  saveTimers.set(c.id,setTimeout(()=>{saveTimers.delete(c.id);saveFocus(c,el)},900));
+ }
+ window.addEventListener('beforeunload',e=>{
+  if(!pendingFocus.size)return;
+  for(const id of pendingFocus.keys()){const c=(db.clients||[]).find(x=>x.id===id);if(c)saveFocus(c);}
+  e.preventDefault();e.returnValue='';
+ });
  const oldBind=bind;
  bind=function(){
   oldBind();
@@ -219,15 +263,16 @@
  document.addEventListener('input',e=>{
   const el=e.target.closest?.('.akFocusInput');if(!el)return;
   const c=currentClient();if(!c)return;
-  c.focusComments=c.focusComments||{};c.focusComments[el.dataset.key]=el.value;
-  const status=el.closest('.akFocusItem').querySelector('.akFocusStatus');
-  if(status)status.textContent='Modifié, non enregistré…';
+  rememberFocus(c,el.dataset.key,el.value);
+  setStatus(el,'Enregistrement automatique…');
+  scheduleSave(c,el);
  });
  document.addEventListener('change',e=>{
   const el=e.target.closest?.('.akFocusInput');if(!el)return;
   const c=currentClient();if(!c)return;
-  c.focusComments=c.focusComments||{};c.focusComments[el.dataset.key]=el.value;
-  saveFocus(c,el.closest('.akFocusItem').querySelector('.akFocusStatus'));
+  rememberFocus(c,el.dataset.key,el.value);
+  clearTimeout(saveTimers.get(c.id));saveTimers.delete(c.id);
+  saveFocus(c,el);
  });
  document.addEventListener('click',async e=>{
   const t=e.target.closest?.('.akFocusSave,.akGoMinutes,.akEditMinutes,.akEditTask,.akToggleTask,.akRemoveTask,.akRemoveMinutes,.akOpenTaskClient');
