@@ -446,7 +446,13 @@ saveClientQuestionnaire=async function(...args){
  }
  await originalSave.apply(this,args);
  if(wasSubmitting&&clientPortalState?.response?.status==='submitted'){
-  clientPortalView='home';renderClientPortal();
+  const st=clientPortalState;
+  if(!initialVisioBooked(st)&&!st.akInitialVisioCompleted){
+   // Questionnaire envoyé sans visio : on reste sur la réservation.
+   clientPortalView='onboarding';renderClientPortal();
+   requestAnimationFrame(()=>document.getElementById('akInitialVisioWrap')?.scrollIntoView({behavior:'smooth',block:'start'}));
+   toast('Questionnaire envoyé ✓ Dernière étape : choisis le créneau de ta visio initiale.');
+  }else{clientPortalView='home';renderClientPortal();}
  }
 };
 document.addEventListener('click',event=>{
